@@ -1,0 +1,233 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FormConfig, Field } from '@/lib/forms/types';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
+import { MultiSelect } from '@/components/ui/multi-select';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
+interface DynamicFormProps {
+  config: FormConfig | (() => Promise<FormConfig>);
+  onSubmit?: (data: any) => void;
+  isLoading?: boolean;
+  defaultValues?: Record<string, any>;
+  columns?: number;
+}
+
+export default function DynamicForm({
+  config,
+  onSubmit = () => {},
+  isLoading = false,
+  defaultValues = {},
+  columns = 1,
+}: DynamicFormProps) {
+  const [formConfig, setFormConfig] = useState<FormConfig | null>(null);
+  const [isConfigLoading, setIsConfigLoading] = useState(true);
+
+  useEffect(() => {
+    const loadConfig = async () => {
+      try {
+        setIsConfigLoading(true);
+        const resolvedConfig = typeof config === 'function' ? await config() : config;
+        setFormConfig(resolvedConfig);
+      } catch (error) {
+        console.error('Error al cargar la configuración del formulario:', error);
+      } finally {
+        setIsConfigLoading(false);
+      }
+    };
+
+    loadConfig();
+  }, [config]);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<any>({
+    resolver: formConfig ? zodResolver(formConfig.schema as any) : undefined,
+    defaultValues,
+  });
+
+  const handleFormSubmit = async (data: any) => {
+    await onSubmit(data);
+  };
+
+  const renderField = (field: Field) => {
+    const { name, type, label, required, options, description } = field;
+    const error = errors[name]?.message as string;
+
+    switch (type) {
+      case 'text':
+      case 'email':
+      case 'password':
+      case 'number':
+      case 'date':
+        return (
+          <div className="space-y-2">
+            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Input
+              id={name}
+              type={type}
+              {...register(name)}
+              className={cn(error && 'border-red-500')}
+              readOnly={field.readOnly}
+            />
+            {error && <p className="text-sm text-red-500">{error}</p>}
+            {description && <p className="text-sm text-gray-500">{description}</p>}
+          </div>
+        );
+
+      case 'textarea':
+        return (
+          <div className="space-y-2">
+            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Textarea
+              id={name}
+              {...register(name)}
+              className={cn(error && 'border-red-500')}
+            />
+            {error && <p className="text-sm text-red-500">{error}</p>}
+            {description && <p className="text-sm text-gray-500">{description}</p>}
+          </div>
+        );
+
+      case 'select':
+        return (
+          <div className="space-y-2">
+            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Select
+              onValueChange={(value) => setValue(name, value)}
+              defaultValue={defaultValues[name]}
+            >
+              <SelectTrigger className={cn(error && 'border-red-500')}>
+                <SelectValue placeholder="Selecciona una opción" />
+              </SelectTrigger>
+              <SelectContent>
+                {options?.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {error && <p className="text-sm text-red-500">{error}</p>}
+            {description && <p className="text-sm text-gray-500">{description}</p>}
+          </div>
+        );
+
+      case 'checkbox':
+        return (
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id={name}
+              checked={watch(name)}
+              onCheckedChange={(checked) => setValue(name, checked)}
+            />
+            <Label htmlFor={name}>{label}</Label>
+            {error && <p className="text-sm text-red-500">{error}</p>}
+            {description && <p className="text-sm text-gray-500">{description}</p>}
+          </div>
+        );
+
+      case 'multiselect':
+        return (
+          <div className="space-y-2">
+            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <MultiSelect
+              options={options || []}
+              selected={(watch(name) || []).map((value: string) => {
+                const option = options?.find(opt => opt.value === value);
+                return option || { label: value, value };
+              })}
+              onChange={(selected) => {
+                setValue(name, selected.map(s => s.value));
+              }}
+              placeholder="Selecciona los permisos"
+            />
+            {error && <p className="text-sm text-red-500">{error}</p>}
+            {description && <p className="text-sm text-gray-500">{description}</p>}
+          </div>
+        );
+
+      case 'radio':
+        return (
+          <div key={name} className="space-y-2">
+            <Label>{label}</Label>
+            <RadioGroup
+              onValueChange={(value) => setValue(name, value === "true")}
+              defaultValue={watch(name)?.toString() || "false"}
+              className="flex flex-col space-y-1"
+            >
+              {options?.map((option) => (
+                <div key={option.value} className="flex items-center space-x-2">
+                  <RadioGroupItem value={option.value} id={`${name}-${option.value}`} />
+                  <Label htmlFor={`${name}-${option.value}`} className="font-normal">
+                    {option.label}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  if (isConfigLoading || !formConfig) {
+    return (
+      <Card className="w-full">
+        <CardContent className="flex items-center justify-center py-8">
+          <p>Cargando formulario...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="w-full">
+      {
+        formConfig.title && (
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl">{formConfig.title}</CardTitle>
+            {formConfig.description && (
+              <CardDescription>{formConfig.description}</CardDescription>
+            )}
+          </CardHeader>
+        )
+      }
+      
+      <CardContent className="my-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+          <div className={`grid grid-cols-1 ${columns > 1 ? `md:grid-cols-${columns}` : ''} gap-4`}>
+            {formConfig.fields.map((field) => (
+              <div key={field.name} className={field.type === 'textarea' ? 'md:col-span-full' : ''}>
+                {renderField(field)}
+              </div>
+            ))}
+          </div>
+          <Button
+            type="submit"
+            className="w-full mt-4"
+            disabled={isLoading}
+          >
+            {isLoading ? 'Procesando...' : formConfig.submitText}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+} 
