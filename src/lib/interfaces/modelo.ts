@@ -18,3 +18,4 @@ export interface Modelo {
     Capacidad_Tanque_Litros: string;
     Traccion: string;
 }
+
