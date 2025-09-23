@@ -1,7 +1,7 @@
 import { supabase } from "../supabaseClient";
 import type { Vehiculo } from "../interfaces/vehiculos";
 
-export async function obtenerVehiculos(): Promise<Vehiculo[]> {
+export async function obtenerTodosLosVehiculos(): Promise<Vehiculo[]> {
   const { data, error } = await supabase
     .from("Automotores")
     .select(`
