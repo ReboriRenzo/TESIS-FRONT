@@ -1,8 +1,8 @@
 export interface Color {
-    id: string;
-    nombre: string;
+    iD: string;
+    Nombre: string;
 }
 
 export interface CreateColor {
-    nombre: string;
+    Nombre: string;
 }
