@@ -61,6 +61,7 @@ export default function DynamicForm({
   });
 
   const handleFormSubmit = async (data: any) => {
+    console.log("FORMULARIO ENVIADO", data);
     await onSubmit(data);
   };
 

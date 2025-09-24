@@ -17,9 +17,10 @@ export async function obtenerTodosLosColores(): Promise<Color[]> {
 
 // Insertar un nuevo color
 export async function insertarColor(nuevoColor: CreateColor): Promise<Color> {
+  console.log(nuevoColor);
   const { data, error } = await supabase
     .from("Aut_Color")
-    .insert([{ Nombre: nuevoColor.Nombre }])
+    .insert([{ "Nombre": nuevoColor.Nombre }])
     .select()
     .single(); // <- devuelve solo un objeto en lugar de array
 
