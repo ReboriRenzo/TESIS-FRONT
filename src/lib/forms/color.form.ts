@@ -10,7 +10,7 @@ export const colorConfig: FormConfig = {
   description: "Ingresa los datos del color",
   fields: [
     {
-      name: "nombre",
+      name: "Nombre",
       type: "text",
       label: "Nombre del color",
       required: true,
@@ -18,6 +18,6 @@ export const colorConfig: FormConfig = {
     }
   ],
   schema: z.object({
-    nombre: z.string().min(3, "El nombre del color debe tener al menos 3 caracteres")
+    Nombre: z.string().min(3, "El nombre del color debe tener al menos 3 caracteres")
   })
 };
