@@ -1,5 +1,4 @@
 export interface CreateVehiculo {
-  ID_Marca: number;
   ID_Modelo: number;
   ID_Color: number;
   Kilometraje: number;
@@ -14,7 +13,6 @@ export interface CreateVehiculo {
 
 export interface Vehiculo {
   ID: number;
-  ID_Marca: number;
   ID_Modelo: number;
   ID_Color: number;
   Kilometraje: number;

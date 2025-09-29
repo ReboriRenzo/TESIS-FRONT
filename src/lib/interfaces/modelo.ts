@@ -1,30 +1,34 @@
 export interface CreateModelo {
     Nombre: string;
-    Año: Date;
-    Transmisión: string;
-    Tipo_Motor: string;
-    Cilindrada: string;
-    Frenos_Delanteros: string;
-    Frenos_Traseros: string;
-    Suspensión_Delantera: string;
-    Suspensión_Trasera: string;
-    Capacidad_Tanque_Litros: string;
-    Traccion: string;
+    Año: string; // si en la DB es DATE, conviene guardarlo como string ISO
+    Transmision: boolean;
+    Tipo_Motor: boolean;
+    Cilindrada: number;
+    Frenos_Delanteros: boolean;
+    Frenos_Traseros: boolean;
+    Suspencion_Delantera: boolean;
+    Suspension_Trasera: boolean;
+    Capacidad_Tanque_Litros: number;
+    Cantidad_Puertas: number;
+    Traccion: boolean;
+    ID_Marca: number; // FK
 }
 
 export interface Modelo {
-    ID: number;
+    ID: number; // PK autoincremental
     Nombre: string;
-    Año: Date;
-    Transmisión: string;
-    Tipo_Motor: string;
-    Cilindrada: string;
-    Frenos_Delanteros: string;
-    Frenos_Traseros: string;
-    Suspensión_Delantera: string;
-    Suspensión_Trasera: string;
-    Capacidad_Tanque_Litros: string;
-    Traccion: string;
+    Año: string; // si en la DB es DATE, conviene guardarlo como string ISO
+    Transmision: boolean;
+    Tipo_Motor: boolean;
+    Cilindrada: number;
+    Frenos_Delanteros: boolean;
+    Frenos_Traseros: boolean;
+    Suspencion_Delantera: boolean;
+    Suspension_Trasera: boolean;
+    Capacidad_Tanque_Litros: number;
+    Cantidad_Puertas: number;
+    Traccion: boolean;
+    ID_Marca: number; // FK
 }
 
 
