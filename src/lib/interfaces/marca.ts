@@ -1,5 +1,5 @@
 export interface Marca {
-    iD: number;
+    ID: number;
     Nombre: string;
   }
   
