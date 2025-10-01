@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { FormConfig, FieldOption } from "./types";
 import { obtenerTodasLasMarcas } from "@/lib/funciones/marca";
-import type { CreateModelo } from "@/lib/interfaces/modelo";
+
 
 export const modeloConfig = async (): Promise<FormConfig> => {
   const marcas = await obtenerTodasLasMarcas();
@@ -11,19 +11,25 @@ export const modeloConfig = async (): Promise<FormConfig> => {
     value: String(m.ID),
   }));
 
+  const booleanTransform = z.preprocess(
+    (val) => val === "true" || val === true,
+    z.boolean()
+  );
+
   const schema = z.object({
     Nombre: z.string().min(1, "El nombre es requerido"),
     Año: z.string().regex(/^\d{4}$/, "Ingrese solo el año en formato YYYY"),
     ID_Marca: z.string().min(1, "Seleccione una marca"),
-    Transmision: z.enum(["true", "false"]),
-    Tipo_Motor: z.enum(["true", "false"]),
+    Transmision: booleanTransform,
+    Tipo_Motor: booleanTransform,
     Cilindrada: z.preprocess((val) => Number(val), z.number().nonnegative()),
-    Frenos_Delanteros: z.enum(["true", "false"]),
-    Frenos_Traseros: z.enum(["true", "false"]),
-    Suspencion_Delantera: z.enum(["true", "false"]),
-    Suspension_Trasera: z.enum(["true", "false"]),
+    Frenos_Delanteros: booleanTransform,
+    Frenos_Traseros: booleanTransform,
+    Suspencion_Delantera: booleanTransform,
+    Suspencion_Trasera: booleanTransform,
     Capacidad_Tanque_Litros: z.preprocess((val) => Number(val), z.number().nonnegative()),
     Cantidad_Puertas: z.preprocess((val) => Number(val), z.number().int().nonnegative()),
+    Traccion: booleanTransform,
   });
 
   return {
@@ -35,6 +41,7 @@ export const modeloConfig = async (): Promise<FormConfig> => {
       { name: "Nombre", label: "Nombre", type: "text", required: true },
       { name: "Año", label: "Año (YYYY)", type: "text", required: true },
       { name: "ID_Marca", label: "Marca", type: "select", options: marcaOptions, required: true },
+
       {
         name: "Transmision",
         label: "Transmisión automática?",
@@ -98,6 +105,16 @@ export const modeloConfig = async (): Promise<FormConfig> => {
       },
       { name: "Capacidad_Tanque_Litros", label: "Capacidad tanque (litros)", type: "number", required: true },
       { name: "Cantidad_Puertas", label: "Cantidad de puertas", type: "number", required: true },
+      {
+        name: "Traccion",
+        label: "Tipo de Traccion?",
+        type: "radio",
+        options: [
+          { label: "Delnatera", value: "true" },
+          { label: "Trasera", value: "false" }
+        ],
+        required: true
+      },
     ],
   };
 };

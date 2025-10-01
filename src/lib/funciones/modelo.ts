@@ -26,7 +26,7 @@ export async function crearModelo(modelo: CreateModelo): Promise<Modelo> {
     Frenos_Delanteros: modelo.Frenos_Delanteros,
     Frenos_Traseros: modelo.Frenos_Traseros,
     Suspencion_Delantera: modelo.Suspencion_Delantera,
-    Suspension_Trasera: modelo.Suspension_Trasera,
+    Suspencion_Trasera: modelo.Suspencion_Trasera,
     Capacidad_Tanque_Litros: modelo.Capacidad_Tanque_Litros,
     Cantidad_Puertas: modelo.Cantidad_Puertas,
     Traccion: modelo.Traccion,

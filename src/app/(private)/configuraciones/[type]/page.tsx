@@ -12,9 +12,13 @@ import { marcaConfig } from "@/lib/forms/marca.form";
 import { insertarColor, obtenerTodosLosColores } from "@/lib/funciones/color";
 import { insertarMarca, obtenerTodasLasMarcas } from "@/lib/funciones/marca";
 import { crearModelo, obtenerTodosLosModelos } from "@/lib/funciones/modelo";
+import { insertarProveedores, obtenerTodosLosProveedores } from "@/lib/funciones/proveedores";
+import { proveedorConfig } from "@/lib/forms/proveedores.from";
+
 
 export default function ConfiguracionesPage() {
-  const { type } = useParams<{ type: 'colores' | 'marca' | 'modelo' }>();
+  const { type } = useParams<{ type: 'colores' | 'marca' | 'modelo' | 'proveedores' }>();
+
 
   const configMap = {
     colores: {
@@ -31,7 +35,12 @@ export default function ConfiguracionesPage() {
       form: modeloConfig, // async
       submit: crearModelo,
       getData: obtenerTodosLosModelos,
-    }
+    },
+    proveedores: {
+    form: proveedorConfig,
+    submit: insertarProveedores,
+    getData: obtenerTodosLosProveedores,
+  }
   } as const;
 
   const config = configMap[type];
@@ -43,7 +52,7 @@ export default function ConfiguracionesPage() {
 
   return (
     <div className="container mx-auto p-6">
-      <DynamicForm config={config.form} onSubmit={handleSubmit} />
+      <DynamicForm config={config.form} onSubmit={handleSubmit}/>
     </div>
   );
 }

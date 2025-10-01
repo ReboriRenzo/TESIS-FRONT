@@ -1,13 +1,13 @@
 export interface CreateModelo {
     Nombre: string;
-    Año: string; // si en la DB es DATE, conviene guardarlo como string ISO
+    Año: number; // si en la DB es DATE, conviene guardarlo como string ISO
     Transmision: boolean;
     Tipo_Motor: boolean;
     Cilindrada: number;
     Frenos_Delanteros: boolean;
     Frenos_Traseros: boolean;
     Suspencion_Delantera: boolean;
-    Suspension_Trasera: boolean;
+    Suspencion_Trasera: boolean;
     Capacidad_Tanque_Litros: number;
     Cantidad_Puertas: number;
     Traccion: boolean;
@@ -17,14 +17,14 @@ export interface CreateModelo {
 export interface Modelo {
     ID: number; // PK autoincremental
     Nombre: string;
-    Año: string; // si en la DB es DATE, conviene guardarlo como string ISO
+    Año: number; // si en la DB es DATE, conviene guardarlo como string ISO
     Transmision: boolean;
     Tipo_Motor: boolean;
     Cilindrada: number;
     Frenos_Delanteros: boolean;
     Frenos_Traseros: boolean;
     Suspencion_Delantera: boolean;
-    Suspension_Trasera: boolean;
+    Suspencion_Trasera: boolean;
     Capacidad_Tanque_Litros: number;
     Cantidad_Puertas: number;
     Traccion: boolean;

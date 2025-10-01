@@ -12,7 +12,6 @@ export async function obtenerTodosLosVehiculos(): Promise<Vehiculo[]> {
       Precio_De_Venta,
       ID_Estado,
       Fecha_De_Ingreso,
-      Tipo_De_Combustible,
       ID_Modelo,
       ID_Color,
       ID_Proveedor

@@ -6,11 +6,11 @@ import { crearVehiculo } from "@/lib/funciones/vehiculos";
 
 export default function VehiculoPage() {
   const handleSubmit = async (data: any) => {
-    // Convertir ID_Modelo y demás a number si vienen como string
     const payload = {
       ...data,
       ID_Modelo: Number(data.ID_Modelo),
       ID_Color: Number(data.ID_Color),
+      ID_Estado: Number(data.ID_Estado),
       ID_Proveedor: Number(data.ID_Proveedor),
     };
     const nuevo = await crearVehiculo(payload);

@@ -213,7 +213,7 @@ export default function DynamicForm({
       
       <CardContent className="my-4">
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-          <div className={`grid grid-cols-1 ${columns > 1 ? `md:grid-cols-${columns}` : ''} gap-4`}>
+          <div className={`grid grid-cols-1 ${columns > 1 ? `md:grid-cols-${columns}` : ''} gap-4 `}>
             {formConfig.fields.map((field) => (
               <div key={field.name} className={field.type === 'textarea' ? 'md:col-span-full' : ''}>
                 {renderField(field)}
