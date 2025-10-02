@@ -41,6 +41,7 @@ export default function ConfiguracionesPage() {
     submit: insertarProveedores,
     getData: obtenerTodosLosProveedores,
   }
+  
   } as const;
 
   const config = configMap[type];

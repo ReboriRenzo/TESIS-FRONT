@@ -18,7 +18,7 @@ export const modeloConfig = async (): Promise<FormConfig> => {
 
   const schema = z.object({
     Nombre: z.string().min(1, "El nombre es requerido"),
-    Año: z.string().regex(/^\d{4}$/, "Ingrese solo el año en formato YYYY"),
+    Año: z.date(),
     ID_Marca: z.string().min(1, "Seleccione una marca"),
     Transmision: booleanTransform,
     Tipo_Motor: booleanTransform,
@@ -39,7 +39,7 @@ export const modeloConfig = async (): Promise<FormConfig> => {
     schema,
     fields: [
       { name: "Nombre", label: "Nombre", type: "text", required: true },
-      { name: "Año", label: "Año (YYYY)", type: "text", required: true },
+      { name: "Año", label: "Año (YYYY)", type: "date", required: true },
       { name: "ID_Marca", label: "Marca", type: "select", options: marcaOptions, required: true },
 
       {

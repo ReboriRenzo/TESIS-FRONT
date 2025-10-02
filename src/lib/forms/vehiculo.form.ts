@@ -24,9 +24,10 @@ export const vehiculoConfig = async (): Promise<FormConfig> => {
     Precio_De_Compra: z.preprocess(val => Number(val), z.number().nonnegative()),
     Precio_De_Venta: z.preprocess(val => Number(val), z.number().nonnegative()),
     ID_Estado: z.string().min(1, "Seleccione un estado"),
-    Fecha_De_Ingreso: z.string(),
+    Fecha_De_Ingreso: z.date(),
     ID_Color: z.string().min(1, "Seleccione un color"),
     ID_Proveedor: z.string().min(1, "Seleccione un proveedor"),
+    Patente: z.string().min(1, "La patente es obligatoria").max(10, "La patente no puede tener más de 10 caracteres")
   });
 
   return {
@@ -36,6 +37,7 @@ export const vehiculoConfig = async (): Promise<FormConfig> => {
     schema,
     fields: [
       { name: "ID_Modelo", label: "Modelo", type: "select", options: modeloOptions, required: true },
+      { name: "Patente", label: "Patente", type: "text", required: true },
       { name: "Kilometraje", label: "Kilometraje", type: "number", required: true },
       { name: "Precio_De_Compra", label: "Precio de compra", type: "number", required: true },
       { name: "Precio_De_Venta", label: "Precio de venta", type: "number", required: true },
