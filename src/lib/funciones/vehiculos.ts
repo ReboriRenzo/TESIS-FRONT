@@ -14,6 +14,7 @@ export async function obtenerTodosLosVehiculos(): Promise<Vehiculo[]> {
       Fecha_De_Ingreso,
       ID_Modelo,
       ID_Color,
+      Patente,
       ID_Proveedor
     `)
     .order("ID", { ascending: true });
