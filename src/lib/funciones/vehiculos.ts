@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import type { Vehiculo, CreateVehiculo } from "../interfaces/vehiculos";
+import { convertirCamposDeTextoAMayusculas } from "../utils";
 
 // Obtener todos los vehículos con los nombres de Marca, Modelo, Color y Proveedor
 export async function obtenerTodosLosVehiculos(): Promise<Vehiculo[]> {
@@ -28,9 +29,12 @@ export async function obtenerTodosLosVehiculos(): Promise<Vehiculo[]> {
 
 // Crear vehículo
 export async function crearVehiculo(vehiculo: CreateVehiculo): Promise<Vehiculo> {
+  // Convertir todos los campos de texto a mayúsculas antes de insertar
+  const vehiculoData = convertirCamposDeTextoAMayusculas(vehiculo);
+  
   const { data, error } = await supabase
     .from("Automotores")
-    .insert([vehiculo])
+    .insert([vehiculoData])
     .select()
     .single();
 

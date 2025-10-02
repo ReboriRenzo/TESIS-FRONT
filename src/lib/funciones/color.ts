@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient"; 
-import { Color, CreateColor } from "../interfaces/color"; 
+import { Color, CreateColor } from "../interfaces/color";
+import { convertirAMayusculas } from "../utils"; 
 
 //  Obtener todos los colores
 export async function obtenerTodosLosColores(): Promise<Color[]> {
@@ -18,9 +19,15 @@ export async function obtenerTodosLosColores(): Promise<Color[]> {
 // Insertar un nuevo color
 export async function insertarColor(nuevoColor: CreateColor): Promise<Color> {
   console.log(nuevoColor);
+  
+  // Convertir nombre a mayúsculas antes de insertar
+  const colorData = {
+    Nombre: convertirAMayusculas(nuevoColor.Nombre)
+  };
+  
   const { data, error } = await supabase
     .from("Aut_Color")
-    .insert([{ "Nombre": nuevoColor.Nombre }])
+    .insert([colorData])
     .select()
     .single(); // <- devuelve solo un objeto en lugar de array
 
