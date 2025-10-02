@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import type { Modelo, CreateModelo } from "../interfaces/modelo";
+import { convertirAMayusculas, convertirAñoAFecha } from "../utils";
 
 // Obtener todos los modelos
 export async function obtenerTodosLosModelos(): Promise<Modelo[]> {
@@ -18,8 +19,8 @@ export async function obtenerTodosLosModelos(): Promise<Modelo[]> {
 // Crear modelo
 export async function crearModelo(modelo: CreateModelo): Promise<Modelo> {
   const payload = {
-    Nombre: modelo.Nombre,
-    Año: modelo.Año,
+    Nombre: convertirAMayusculas(modelo.Nombre), // único campo string
+    Año: convertirAñoAFecha(modelo.Año), // Convertir año a formato de fecha
     Transmision: modelo.Transmision,
     Tipo_Motor: modelo.Tipo_Motor,
     Cilindrada: modelo.Cilindrada,

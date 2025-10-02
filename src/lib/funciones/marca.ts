@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import type { Marca, CreateMarca } from "../interfaces/marca";
+import { convertirAMayusculas } from "../utils";
 
 // Obtener todas las marcas
 export async function obtenerTodasLasMarcas(): Promise<Marca[]> {
@@ -18,9 +19,14 @@ export async function obtenerTodasLasMarcas(): Promise<Marca[]> {
 
 // Insertar nueva marca
 export async function insertarMarca(nuevaMarca: CreateMarca): Promise<Marca> {
+  // Convertir nombre a mayúsculas antes de insertar
+  const marcaData = {
+    Nombre: convertirAMayusculas(nuevaMarca.Nombre)
+  };
+  
   const { data, error } = await supabase
     .from("Aut_Marca")
-    .insert([{ Nombre: nuevaMarca.Nombre }])
+    .insert([marcaData])
     .select()
     .single();
 

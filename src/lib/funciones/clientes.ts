@@ -1,11 +1,15 @@
 import { supabase } from "../supabaseClient";
 import type { Clientes, ClientesCreate } from "../interfaces/cliente";
+import { convertirCamposDeTextoAMayusculas } from "../utils";
 
 // Insertar cliente
 export async function insertarClientes(cliente: ClientesCreate): Promise<Clientes> {
+  // Convertir todos los campos de texto a mayúsculas antes de insertar
+  const clienteData = convertirCamposDeTextoAMayusculas(cliente);
+  
   const { data, error } = await supabase
     .from("Clientes")
-    .insert([cliente])
+    .insert([clienteData])
     .select()
     .single();
 

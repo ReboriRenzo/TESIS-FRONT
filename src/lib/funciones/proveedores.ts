@@ -1,10 +1,14 @@
 import { supabase } from "../supabaseClient";
 import type { Proveedores, CreateProveedores } from "../interfaces/proveedores";
+import { convertirCamposDeTextoAMayusculas } from "../utils";
 // Insertar proveedor
 export async function insertarProveedores(proveedor: CreateProveedores): Promise<Proveedores> {
+  // Convertir todos los campos de texto a mayúsculas antes de insertar
+  const proveedorData = convertirCamposDeTextoAMayusculas(proveedor);
+  
   const { data, error } = await supabase
     .from("Proveedores") // <-- revisa que la tabla se llame así
-    .insert([proveedor])
+    .insert([proveedorData])
     .select()
     .single();
 
