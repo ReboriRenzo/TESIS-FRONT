@@ -1,6 +1,6 @@
 export interface CreateModelo {
     Nombre: string;
-    Año: number; // si en la DB es DATE, conviene guardarlo como string ISO
+    Año: Date; 
     Transmision: boolean;
     Tipo_Motor: boolean;
     Cilindrada: number;
@@ -17,7 +17,7 @@ export interface CreateModelo {
 export interface Modelo {
     ID: number; // PK autoincremental
     Nombre: string;
-    Año: number; // si en la DB es DATE, conviene guardarlo como string ISO
+    Año: Date; 
     Transmision: boolean;
     Tipo_Motor: boolean;
     Cilindrada: number;

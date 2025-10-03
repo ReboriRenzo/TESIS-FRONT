@@ -55,6 +55,8 @@ export default function ConfiguracionesPage() {
       submit: crearVehiculo,
       getData: obtenerTodosLosVehiculos,
     },
+  }
+  
   } as const;
 
   const config = configMap[type];
