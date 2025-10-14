@@ -6,7 +6,7 @@ import { convertirAMayusculas, convertirAñoAFecha } from "../utils";
 export async function obtenerTodosLosModelos(): Promise<Modelo[]> {
   const { data, error } = await supabase
     .from("Aut_Modelo")
-    .select("*")
+    .select("*, Aut_Marca(Nombre)")
     .order("ID", { ascending: true });
 
   if (error) {
@@ -20,7 +20,7 @@ export async function obtenerTodosLosModelos(): Promise<Modelo[]> {
 export async function crearModelo(modelo: CreateModelo): Promise<Modelo> {
   const payload = {
     Nombre: convertirAMayusculas(modelo.Nombre), // único campo string
-    Año: convertirAñoAFecha(modelo.Año), // Convertir año a formato de fecha
+    Año: convertirAñoAFecha(modelo.Año.getFullYear()), // Convertir año a formato de fecha
     Transmision: modelo.Transmision,
     Tipo_Motor: modelo.Tipo_Motor,
     Cilindrada: modelo.Cilindrada,

@@ -2,6 +2,7 @@
 import { useAuth } from "@/context/AuthProvider";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import Navbar from "@/components/navigation/Navbar";
 
 export default function PrivateLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -29,11 +30,11 @@ export default function PrivateLayout({ children }: { children: React.ReactNode 
   }
 
   return (
-    <main>
-        <header>
-            <h1>Header</h1>
-        </header>
-      {children}
-    </main>
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <main className="container mx-auto px-4 py-6">
+        {children}
+      </main>
+    </div>
   );
 }

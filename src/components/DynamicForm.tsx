@@ -28,7 +28,7 @@ export default function DynamicForm({
   onSubmit = () => {},
   isLoading = false,
   defaultValues = {},
-  columns = 1,
+  columns = 2,
 }: DynamicFormProps) {
   const [formConfig, setFormConfig] = useState<FormConfig | null>(null);
   const [isConfigLoading, setIsConfigLoading] = useState(true);
@@ -111,8 +111,9 @@ export default function DynamicForm({
             <Select
               onValueChange={(value) => setValue(name, value)}
               defaultValue={defaultValues[name]}
+              
             >
-              <SelectTrigger className={cn(error && 'border-red-500')}>
+              <SelectTrigger className={cn(error && 'border-red-500', 'w-full')}>
                 <SelectValue placeholder="Selecciona una opción" />
               </SelectTrigger>
               <SelectContent>
@@ -213,7 +214,14 @@ export default function DynamicForm({
       
       <CardContent className="my-4">
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-          <div className={`grid grid-cols-1 ${columns > 1 ? `md:grid-cols-${columns}` : ''} gap-4 `}>
+          <div className={cn(
+            "grid grid-cols-1 gap-4",
+            columns === 2 && "md:grid-cols-2",
+            columns === 3 && "md:grid-cols-3",
+            columns === 4 && "md:grid-cols-4",
+            columns === 5 && "md:grid-cols-5",
+            columns === 6 && "md:grid-cols-6"
+          )}>
             {formConfig.fields.map((field) => (
               <div key={field.name} className={field.type === 'textarea' ? 'md:col-span-full' : ''}>
                 {renderField(field)}
