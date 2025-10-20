@@ -4,13 +4,14 @@ import { FileIcon, CircleCheck, CircleX, Upload, Trash } from "lucide-react";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemHeader, ItemMedia, ItemTitle } from "./ui/item";
 import { Assessment } from "@/lib/interfaces/Assessment";
 import { Button } from "./ui/button";
-import { User } from "@/lib/interfaces/user";
+import { useRoleValidation } from "@/hooks/useRoleValidation";
 
-export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete, userProfile }: { assessment: Assessment, variant: "outline" | "muted", onClick?: (key: string) => void, onDelete?: (key: string) => void, userProfile?: User }) => {
-    const canDeleteOrUpload = userProfile?.role === "ADMIN" || userProfile?.role === "GESTOR";
+export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete }: { assessment: Assessment, variant: "outline" | "muted", onClick?: (key: string) => void, onDelete?: (key: string) => void }) => {
+   
+    const { userRole } = useRoleValidation({ authorizedRoles: ["ADMIN", "GESTOR"], rule: "any_of" });
+    const canDeleteOrUpload = userRole === "ADMIN" || userRole === "GESTOR";
     return (
         <Item variant={variant}>
-            
             <ItemHeader>
                 <ItemTitle>{assessment.title}</ItemTitle>
             </ItemHeader>
@@ -36,10 +37,11 @@ export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete, u
                     </ItemDescription>
                 </div>
                 {
-                    !assessment.link && onClick ?(
+                    canDeleteOrUpload && (
+                    !assessment.link && onClick ? (
                         <ItemActions>
                             <Button variant="outline" onClick={()=>onClick(assessment.key)}
-                            disabled={canDeleteOrUpload}
+                            disabled={false}
                             >
                                 <Upload className="h-3 w-3 " />
                                 Subir archivo
@@ -53,7 +55,7 @@ export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete, u
                                 <Trash className="h-3 w-3 " />
                             </Button>
                         </ItemActions>
-                    )
+                    ))
                 }
                 
             </ItemContent>

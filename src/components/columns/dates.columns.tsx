@@ -1,0 +1,143 @@
+
+import { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { MoreHorizontal, Trash } from "lucide-react";
+import { Eye, Pencil, Power, Phone, Mail, Calendar } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { updateStatusDate } from "@/lib/funciones/citas";
+
+//import { hasPermission } from "@/lib/utils/permissions";
+const statusMap = {
+    1: "Programada",
+    2: "Cancelada",
+    3: "Realizada",
+}
+export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<any>[] => [
+    {
+        accessorKey: "ID",
+        header: "ID",
+        cell: ({ row }) => {
+            const cita = row.original;
+            return <div className="font-medium">
+                {cita.ID}
+            </div>;
+        },
+    },
+    {
+        accessorKey: "Automotores",
+        header: "Vehículo",
+        cell: ({ row }) => {
+            const cita = row.original;
+            return <div className="flex items-center space-x-1">
+                {cita.Automotores?.Patente || 'Sin patente'}
+            </div>;
+        },
+    },
+    {
+        accessorKey: "Clientes",
+        header: "Cliente",
+        cell: ({ row }) => {
+            const cita = row.original;
+            return <div className="flex items-center space-x-1">
+                {cita.Clientes?.Nombre || 'Sin nombre'} {cita.Clientes?.Apellido || 'Sin apellido'}
+            </div>;
+        },
+    },
+    {
+        accessorKey: "Fecha_Cita",
+        header: "Fecha de Cita",
+        cell: ({ row }) => {
+            const cita = row.original;
+            const fecha = new Date(cita.Fecha_Cita);
+            return <div className="flex items-center space-x-1">
+                {fecha.toLocaleDateString('es-ES', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })}
+            </div>;
+        },
+    },
+    {
+        accessorKey: "Descripcion",
+        header: "Motivo",
+        cell: ({ row }) => {
+            const cita = row.original;
+            return <div className="flex items-center space-x-1">
+                {cita.Descripcion || 'Sin descripción'}
+            </div>;
+        },
+    },
+    {
+        accessorKey: "Estado",
+        header: "Estado",
+        cell: ({ row }) => {
+            const cita = row.original;
+            return <div className="flex items-center space-x-1">
+                {cita.Estado === 1 ? <Badge variant="outline">Programada</Badge> : 
+                cita.Estado === 2 ? <Badge variant="destructive">Cancelada</Badge> :
+                 <Badge variant="default">Realizada</Badge>}
+            </div>;
+        },
+    },
+    {
+        id: "actions",
+        cell: ({ row }) => {
+            const date = row.original;
+            return (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                            <Link href={`/dates/${date.ID}`} className="flex items-center">
+                                <Eye className="h-4 w-4" />
+                                Ver cita
+                            </Link>
+                        </DropdownMenuItem>
+                        {date.Estado === 1 && (
+                            <DropdownMenuItem onClick={async () => {
+                                try {
+                                    await updateStatusDate(date.ID, 3);
+                                    onRefresh?.();
+                                } catch (error) {
+                                    console.error("Error actualizando estado:", error);
+                                }
+                            }}>
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Marcar como realizada
+                            </DropdownMenuItem>
+                        )}
+                        
+                        { (
+                            <DropdownMenuItem onClick={async () => {
+                                try {
+                                    await updateStatusDate(date.ID, 2);
+                                    onRefresh?.();
+                                } catch (error) {
+                                    console.error("Error actualizando estado:", error);
+                                }
+                            }}>
+                                <Trash className="h-4 w-4 mr-2" />
+                                Cancelar cita
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            );
+        },
+    },
+];

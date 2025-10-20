@@ -1,0 +1,211 @@
+"use client";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getDateById } from "@/lib/funciones/citas";
+import { Citas, CitasCreate } from "@/lib/interfaces/Citas";
+import {Card, CardHeader, CardTitle, CardContent, CardFooter} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Car, Check, Calendar, Palette, Building2, Clock, Trash, DollarSign } from "lucide-react";
+import {CarItem} from "@/components/CarItem";
+import { Vehiculo } from "@/lib/interfaces/vehiculos";
+import { obtenerVehiculo } from "@/lib/funciones/vehiculos";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { updateStatusDate, insertarCita } from "@/lib/funciones/citas";
+import { changeStateVehiculo } from "@/lib/funciones/vehiculos";
+import { Input } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/DateTimePicker";
+const statusMap = {
+    1: "Programada",
+    2: "Cancelada",
+    3: "Realizada",
+}
+export default function DatePage() {
+    const { id } = useParams();
+    const [date, setDate] = useState<Citas | null>(null);
+    const [car, setCar] = useState<Vehiculo | null>(null);
+    const [bookSale, setBookSale] = useState<boolean>(false);
+    const [precioVenta, setPrecioVenta] = useState<string>("");
+
+    const [booking, setBooking] = useState<Citas | null>(null);
+
+    const getDate = async () => {
+        const res = await getDateById(Number(id));
+        getCar(Number(res?.Automotores?.ID));
+        setDate(res);
+    }
+    const getCar = async (id: number) => {
+        console.log(date);
+        const res = await obtenerVehiculo(Number(id));
+        console.log(res);
+        setCar(res);
+    }
+    useEffect(() => {
+        getDate();
+        
+    }, [id]);
+
+    const handleBooking = async (date: Citas, booking: CitasCreate)=>{
+        //1- cambiar de estado a la cita actual a 1 (realizada)
+        const res = await updateStatusDate(Number(id), 1);
+        //2- crear una nueva cita con la fecha seleccionada y descripcion de reserva
+        const nuevaCita = {
+            ID_Cliente: date.ID_Cliente,
+            ID_Automotores: date.ID_Automotores,
+            Fecha_Cita: booking.Fecha_Cita,
+            Estado: 1, // Programada
+            Descripcion: `Venta del vehiculo a: $${precioVenta}`
+        };
+        const newDate = await insertarCita(nuevaCita);
+        //3- cambiar estado del vehiculo a 4 (reservado)
+        const changeCarStatus = await changeStateVehiculo(date.ID_Automotores, 4);
+    }
+
+
+    const bookSaleView = () => {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Concretar venta</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                    <div className="space-y-2">
+                        <DateTimePicker 
+                            label="Fecha y hora de la venta" 
+                            value={booking?.Fecha_Cita || new Date()} 
+                            onChange={(selectedDate: Date | undefined) => {
+                                if (selectedDate && date) {
+                                    setBooking(prev => prev ? {...prev, Fecha_Cita: new Date(selectedDate)} : {
+                                        ID: 0,
+                                        ID_Cliente: date.ID_Cliente,
+                                        ID_Automotores: date.ID_Automotores,
+                                        Fecha_Cita: new Date(selectedDate),
+                                        Estado: 1,
+                                        Descripcion: ""
+                                    });
+                                }
+                            }} 
+                        />
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <Label>Venta del vehiculo a:</Label>
+                        <Input 
+                            type="number" 
+                            placeholder="Precio de venta negociado" 
+                            value={precioVenta} 
+                            onChange={(e) => setPrecioVenta(e.target.value)} 
+                        />
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <Label>Cliente:</Label>
+                        <div className="p-2 bg-gray-100 rounded-md">
+                            {date?.Clientes?.Nombre} {date?.Clientes?.Apellido}
+                        </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <Label>Vehículo:</Label>
+                        <div className="p-2 bg-gray-100 rounded-md">
+                            {car?.Patente} - {car?.Aut_Modelo?.Aut_Marca?.Nombre} {car?.Aut_Modelo?.Nombre}
+                        </div>
+                    </div>
+                    
+                    <Button variant="default" size="sm" onClick={() => makeDeal()}>Concretar venta</Button>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    const makeDeal = async () => {
+        try {
+            if (!date || !car || !precioVenta || !booking?.Fecha_Cita) {
+                toast.error("Por favor, complete todos los campos");
+                return;
+            }
+
+            // 1. Cambiar el estado del vehículo a "Vendido" (estado 5)
+            await changeStateVehiculo(car.ID, 5);
+
+            // 2. Crear nueva cita con la fecha seleccionada y descripción de venta
+            const nuevaCita = {
+                ID_Cliente: date.ID_Cliente,
+                ID_Automotores: date.ID_Automotores,
+                Fecha_Cita: booking.Fecha_Cita,
+                Estado: 1, // Programada
+                Descripcion: `Venta del vehiculo a: $${precioVenta}`
+            };
+            await insertarCita(nuevaCita);
+
+            // 3. Finalizar la cita actual (estado 3)
+            await updateStatusDate(Number(id), 3);
+
+            toast.success("Venta concretada exitosamente");
+            setBookSale(false);
+            setPrecioVenta("");
+            setBooking(null);
+            
+            // Recargar los datos
+            getDate();
+        } catch (error) {
+            console.error("Error al concretar la venta:", error);
+            toast.error("Error al concretar la venta");
+        }
+    };
+
+  
+    return (
+        <div className="flex flex-col gap-2 space-y-2 container mx-auto p-20 max-w-7xl w-6/7">
+
+            <Card>
+                <CardHeader className="flex flex-row justify-between items-center">
+                    <CardTitle>{date?.Clientes?.Nombre} {date?.Clientes?.Apellido}</CardTitle>
+                    <Badge variant={date?.Estado === 1 ? "outline" : date?.Estado === 2 ? "destructive" : "default"}>{statusMap[date?.Estado as keyof typeof statusMap]}</Badge>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="col-span-1 bg-slate-100 p-4 rounded-3xl">
+                            <Label className="text-sm font-medium text-muted-foreground">Información del vehículo</Label>
+                      
+                            <CarItem label="Vehículo" value={car?.Patente || "Sin patente"} icon={<Car className="h-3 w-3 mr-2" />} />
+                            <CarItem label="Color" value={car?.Aut_Color?.Nombre || "Sin color"} icon={<Palette className="h-3 w-3 mr-2" />} />
+                            <CarItem label="Modelo" value={car?.Aut_Modelo?.Nombre || "Sin modelo"} icon={<Building2 className="h-3 w-3 mr-2" />} />
+                            <CarItem label="Marca" value={car?.Aut_Modelo?.Aut_Marca?.Nombre || "Sin marca"} icon={<Building2 className="h-3 w-3 mr-2" />} />
+                            <CarItem label="Proveedor" value={car?.Proveedores?.Nombre || "Sin proveedor"} icon={<Building2 className="h-3 w-3 mr-2" />} />
+                            
+                            <CarItem label="Precio de compra" value={`$${car?.Precio_De_Compra.toLocaleString('es-ES', { style: 'currency', currency: 'ARS' })}`} icon={<Building2 className="h-3 w-3 mr-2" />} />
+                            <CarItem label="Precio de venta" value={`$${car?.Precio_De_Venta.toLocaleString('es-ES', { style: 'currency', currency: 'ARS' })}`} icon={<Building2 className="h-3 w-3 mr-2" />} />
+                        </div>
+
+                        <div className="col-span-1 bg-slate-100 p-4 rounded-3xl space-y-2">
+                            <Label className="text-sm font-medium text-muted-foreground">Información de la cita</Label>
+                            <div className="flex items-center gap-2">
+                                <Calendar className="h-3 w-3 mr-2" /> {date?.Fecha_Cita ? new Date(date.Fecha_Cita).toLocaleDateString() : '-'}
+                                <Clock className="h-3 w-3 mr-2" /> {date?.Fecha_Cita ? new Date(date.Fecha_Cita).toLocaleTimeString() : '-'}
+                            </div>
+                            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white p-2 rounded-md">
+                                 {date?.Descripcion || 'Sin descripción'}
+                            </div>
+                        </div>
+
+                    </div>
+                </CardContent>
+                <CardFooter className="flex flex-row gap-2 justify-between">
+                    <Button variant="destructive" size="sm"><Trash className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 2)}/> Cancelar cita</Button>
+                    <div className="flex flex-row gap-2">
+                        <Button variant="default" size="sm"><Check className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 3)}/> Finalizar cita</Button>
+                        <Button variant="default" size="sm" onClick={() => setBookSale(true)}><DollarSign className="h-3 w-3 mr-2" /> Realizar reserva</Button>
+                        <Button variant="default" size="sm" onClick={() => setBookSale(true)}><DollarSign className="h-3 w-3 mr-2" /> Concretar venta</Button>
+                    </div>
+                </CardFooter>
+            </Card>
+
+            {bookSale && (
+                bookSaleView()
+            )}
+            
+        </div>
+    );
+}

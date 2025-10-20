@@ -18,8 +18,8 @@ import { DataTableColumnHeader } from "../DataTable";
 
 export const columns = (): ColumnDef<any>[] => [
     {
-        accessorKey: "Patente",
-        header: "Patente",
+        accessorKey: "Patente", //Se accede y busca el dato Patente. Como viene de la BD
+        header: "Patente", //Lo que se le muestra al usuario
         cell: ({ row }) => {
             const car = row.original;
             return <div className="flex items-center space-x-1">
@@ -45,7 +45,7 @@ export const columns = (): ColumnDef<any>[] => [
             const car = row.original;
             return car.Aut_Modelo ? <div className="flex items-center space-x-1">
                 {car.Aut_Modelo.Nombre}
-            </div> : <span className="text-muted-foreground">Sin modelo</span>;
+            </div> : <span className="text-muted-foreground">Sin marca</span>;
         },
     },
     {

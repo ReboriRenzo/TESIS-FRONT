@@ -75,6 +75,7 @@ export default function DynamicForm({
       case 'password':
       case 'number':
       case 'date':
+      case 'time':
         return (
           <div className="space-y-2">
             <Label htmlFor={name}>{label}{required && ' *'}</Label>

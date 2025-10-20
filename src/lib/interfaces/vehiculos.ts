@@ -11,6 +11,26 @@ export interface CreateVehiculo {
   ID_Proveedor: number;
 }
 
+export interface Aut_Color {
+  Nombre: string;
+}
+
+export interface Aut_Marca {
+  Nombre: string;
+}
+
+export interface Aut_Modelo {
+  Nombre: string;
+  Aut_Marca?: Aut_Marca;
+}
+
+export interface Proveedores {
+  Nombre: string;
+}
+
+export interface Aut_Estado {
+  Nombre: string;
+}
 
 export interface Vehiculo {
   ID: number;
@@ -27,4 +47,9 @@ export interface Vehiculo {
   Cero_Ocho: string;
   Cedula_Verde: string;
   Informe_Automotor: string;
+  // Relaciones
+  Aut_Color?: Aut_Color;
+  Aut_Modelo?: Aut_Modelo;
+  Proveedores?: Proveedores;
+  Aut_Estado?: Aut_Estado;
 }

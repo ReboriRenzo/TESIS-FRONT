@@ -24,7 +24,7 @@ export const vehiculoConfig = async (): Promise<FormConfig> => {
     Precio_De_Compra: z.preprocess(val => Number(val), z.number().nonnegative()),
     Precio_De_Venta: z.preprocess(val => Number(val), z.number().nonnegative()),
     ID_Estado: z.string().min(1, "Seleccione un estado"),
-    Fecha_De_Ingreso: z.date(),
+    Fecha_De_Ingreso: z.string().min(1, "La fecha de ingreso es obligatoria").transform((val) => new Date(val)),
     ID_Color: z.string().min(1, "Seleccione un color"),
     ID_Proveedor: z.string().min(1, "Seleccione un proveedor"),
     Patente: z.string().min(1, "La patente es obligatoria").max(10, "La patente no puede tener más de 10 caracteres")

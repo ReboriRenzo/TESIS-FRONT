@@ -90,8 +90,15 @@ const navigationItems = [
   },
   {
     name: "Citas",
-    href: "/todo",
+    href: "/dates",
     icon: Calendar,
+    authorizedRoles: ["ADMIN", "VENTAS"],
+    rule: "any_of",
+  },
+  {
+    name: "Clientes",
+    href: "/entidades/cliente",
+    icon: Users,
     authorizedRoles: ["ADMIN", "VENTAS"],
     rule: "any_of",
   }

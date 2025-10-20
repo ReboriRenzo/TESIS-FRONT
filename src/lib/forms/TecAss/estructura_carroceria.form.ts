@@ -21,6 +21,9 @@ export const estructuralCarroceriaConfig: FormConfig = {
     
     cristales_espejos_sin_danos: z.boolean(),
     cristales_espejos_sin_danos_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
+
+    aire_acondicionado_ok: z.boolean(),
+    aire_acondicionado_ok_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
   }),
   fields: [
     { name: "danio_estructural_evidente", label: "¿Hay soldaduras, pliegues o 'arrugas' estructurales evidentes?", type: "checkbox", required: true },
@@ -33,5 +36,7 @@ export const estructuralCarroceriaConfig: FormConfig = {
     { name: "seguridad_pasiva_ok_desc", label: "Observación", type: "textarea", required: true },
     { name: "cristales_espejos_sin_danos", label: "¿El vehículo está libre de daños en cristales (parabrisas, luneta) y espejos?", type: "checkbox", required: true },
     { name: "cristales_espejos_sin_danos_desc", label: "Observación", type: "textarea", required: true },
+    { name: "aire_acondicionado_ok", label: "¿El aire acondicionado funciona correctamente?", type: "checkbox", required: true },
+    { name: "aire_acondicionado_ok_desc", label: "Observación", type: "textarea", required: true },
   ],
 };

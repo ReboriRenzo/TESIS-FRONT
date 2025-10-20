@@ -2,10 +2,10 @@
 import { useParams } from "next/navigation";
 import { obtenerVehiculo } from "@/lib/funciones/vehiculos";
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Building2, Car, Palette } from "lucide-react";
+import { Building2, Calendar, Car, Check, Link, Palette, X } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { LegalAssessmentsItem } from "@/components/LegalAssessmentsItem";
@@ -16,11 +16,16 @@ import { actualizarCampoVehiculo } from "@/lib/funciones/vehiculos";
 import { uploadFileToStorage, deleteFileFromStorage, extractFilePathFromUrl } from "@/lib/storage";
 import { toast } from "sonner";
 import { changeStateVehiculo } from "@/lib/funciones/vehiculos";
-import { useAuth } from "@/context/AuthProvider";
-import TecAssessmentsItem from "@/components/TecAssessmentItem";
 import { getAllTecAssessments } from "@/lib/funciones/tecAssessments";
-import { TecAssessment, TecAssessmentWithResult } from "@/lib/interfaces/Assessment";
+import { TecAssessment } from "@/lib/interfaces/Assessment";
 import TecAssessmentItem from "@/components/TecAssessmentItem";
+import { Citas } from "@/lib/interfaces/Citas";
+import { getDateByCarId } from "@/lib/funciones/citas";
+import { DateItem } from "@/components/DateItem";
+import DynamicForm from "@/components/DynamicForm";
+import { citasConfig, obtenerOpcionesClientes } from "@/lib/forms/citas.form";
+import { insertarCita } from "@/lib/funciones/citas";
+import { CarItem } from "@/components/CarItem";
 export default function CarPage() {
   const { id } = useParams();
   const [car, setCar] = useState<any>(null);
@@ -28,9 +33,10 @@ export default function CarPage() {
   const [key, setKey] = useState<string>("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [tecAssessmentsWithResults, setTecAssessmentsWithResults] = useState<TecAssessmentWithResult[]>([]);
   const [tecAssessments, setTecAssessments] = useState<TecAssessment[]>([]);
-  const { user } = useAuth();
+  const [citas, setCitas] = useState<Citas[]>([]);
+  const [openNewDate, setOpenNewDate] = useState(false);
+  const [newDate, setNewDate] = useState<Citas | null>(null);
 
   useEffect(() => {
     const fetchCar = async () => {
@@ -40,28 +46,20 @@ export default function CarPage() {
       const assessments = await getAllTecAssessments();
       setTecAssessments(assessments);
       /* getTecAssessmentsWithResults(); */
+      getCitas(Number(id));
     };
     fetchCar();
   }, [id]);
 
- /*  const getTecAssessmentsWithResults = async () => {
+  const getCitas = async (id: number) => {
     try {
-      // Obtener todos los assessments técnicos
-      const assessments = await getAllTecAssessments();
-      
-      // Obtener los resultados para este vehículo específico
-      const results = await getCarTecAssessmentResults(Number(id));
-      
-      // Combinar assessments con sus resultados
-      const combinedData = combineTecAssessmentsWithResults(assessments, results ?? []);
-      
-      setTecAssessmentsWithResults(combinedData);
+      const citas = await getDateByCarId(id);
+      setCitas(citas);
     } catch (error) {
-      console.error("Error obteniendo assessments técnicos:", error);
-      toast.error("Error al cargar las evaluaciones técnicas");
+      toast.error("Error al cargar las citas");
+      console.error("Error al cargar las citas:", error);
     }
-  } */
-
+  }
   const handleUpload = async () => {
     if (selectedFiles.length === 0) {
       toast.error("No hay archivos seleccionados");
@@ -167,6 +165,52 @@ export default function CarPage() {
     }
   };
 
+  const handleApproveVehicle = async () => {
+    try {
+      await changeStateVehiculo(Number(id), 3);
+      setCar({...car, ID_Estado: 3});
+      toast.success("Vehículo aprobado correctamente");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al aprobar el vehículo");
+    }
+  };
+
+  const getCitasConfig = async () => {
+    const config = { ...citasConfig };
+    
+    // Usar los datos del vehículo que ya están en el estado car
+    const vehiculosOptions = car ? [{
+      value: car.ID.toString(),
+      label: `${car.Aut_Modelo?.Aut_Marca?.Nombre || 'Sin marca'} ${car.Aut_Modelo?.Nombre || 'Sin modelo'} - ${car.Patente || 'Sin patente'}`
+    }] : [];
+    
+    const clientesOptions = await obtenerOpcionesClientes();
+    
+    // Actualizar las opciones del campo de vehículo (solo el vehículo actual)
+    const vehiculoField = config.fields.find(field => field.name === "ID_Automotores");
+    if (vehiculoField) {
+      vehiculoField.options = vehiculosOptions;
+    }
+    
+    // Actualizar las opciones del campo de cliente
+    const clienteField = config.fields.find(field => field.name === "ID_Cliente");
+    if (clienteField) {
+      clienteField.options = clientesOptions;
+    }
+    
+    return config;
+  };
+
+  const handleSubmitNewDate = async (data: any) => {
+    try {
+      await insertarCita(data);
+      toast.success("Cita creada exitosamente");
+      setOpenNewDate(false);
+      getCitas(Number(id));
+    } catch (error) {
+      toast.error("Error al crear la cita");
+    }
+  }
   const assessmentsMap  = [
     {
         title: "Titulo Automotor",
@@ -185,17 +229,7 @@ export default function CarPage() {
         key: "Informe_Automotor"
     }
 ]
-  const CarItem = ({ label, value, icon }: { label: string, value: string, icon?: React.ReactNode }) => {
-    return (
-      <div className="flex items-center gap-3 ">
-        <div className="flex items-center gap-1">
-            {icon}
-            <Label className="text-sm font-medium text-muted-foreground">{label}:</Label>
-        </div>
-            <Label className="text-sm font-medium ">{value}</Label>
-      </div>
-    )
-  }
+
   if (!car) return <div>Cargando...</div>;
   return (
     <div className="flex flex-col gap-2 space-y-2">
@@ -251,33 +285,72 @@ export default function CarPage() {
                                       key: assessment.key
                                   }} 
                                   variant={!car[assessment.key] ? "outline" : "muted"} 
-                                  userProfile={user}
                                   onClick={(key) => {
                                       setOpen(true);
                                       setKey(key);
                                   }}
                                   onDelete={handleDelete} />
-                                  
                               </div>
                           ))
                       }
                   </ScrollArea>
               </div>
-              <div className="space-y-2  p-4 rounded-xl col-span-2">
-                  <h1 className="text-2xl font-bold">Evaluaciones técnicas</h1>
-                  <div className="grid grid-cols-2 gap-2">
-                    {
-                      tecAssessments.map(tecAssessment => (
-                        <div key={tecAssessment.ID} className="col-span-1">
-                          <TecAssessmentItem key={tecAssessment.ID} title={tecAssessment.Nombre} description={tecAssessment.Observaciones} id={id as string} idAssessment={tecAssessment.ID.toString()} />
-                        </div>
-                      ))
-                    }
-                  </div>
-              </div>
-               
-              
 
+              
+              
+          </CardContent>
+
+          <CardContent>
+          <div className="grid grid-cols-2 gap-2 col-span-2">
+            <div className="space-y-2  p-4 rounded-xl col-span-1">
+                    <h1 className="text-2xl font-bold">Evaluaciones técnicas</h1>
+                    <div className="flex flex-col gap-2">
+                      {
+                        tecAssessments.map(tecAssessment => (
+                          <TecAssessmentItem key={tecAssessment.ID} title={tecAssessment.Nombre} description={tecAssessment.Observaciones} id={id as string} idAssessment={tecAssessment.ID.toString()} />
+                        ))
+                      }
+                    </div>
+                    <Button variant="default" onClick={handleApproveVehicle}
+                    disabled={car.ID_Estado !== 2}
+                    >
+                      <Check className="h-3 w-3 mr-2" />
+                      Aprobar vehículo
+                  </Button>
+            </div>
+
+            <div className="space-y-2  p-4 rounded-xl col-span-1">
+              
+              <div className="flex flex-row gap-2 justify-start items-center">
+                <h1 className="text-2xl font-bold">Citas</h1>
+                <Button variant="default" size="icon" onClick={() => {
+                  setOpenNewDate(true);
+                }}>
+                  <Calendar className="h-3 w-3" /> 
+                </Button>
+              </div>
+                
+               
+                {
+                  citas.length > 0 ? (
+                    <ScrollArea className="h-[355px] mt-5">
+                      <div className="flex flex-col gap-2">
+                        {
+                          citas.map((cita: Citas) => (
+                            <DateItem key={cita.ID} date={cita} />
+                          ))
+                        }
+                      </div>
+                    </ScrollArea>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      <p className="text-muted-foreground">No hay citas para este vehículo</p>
+                    </div>
+                  )
+                }
+               
+              </div>
+          </div>
           </CardContent>
         </Card>
 
@@ -318,6 +391,18 @@ export default function CarPage() {
                   
                 </DialogFooter>
             </DialogContent>
+        </Dialog>
+
+        <Dialog open={openNewDate} onOpenChange={setOpenNewDate}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                Nueva cita
+              </DialogTitle>
+            </DialogHeader>
+            <DynamicForm config={getCitasConfig} onSubmit={handleSubmitNewDate} />
+            
+          </DialogContent>
         </Dialog>
 
         
