@@ -6,7 +6,7 @@ import { Citas, CitasCreate } from "@/lib/interfaces/Citas";
 import {Card, CardHeader, CardTitle, CardContent, CardFooter} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Car, Check, Calendar, Palette, Building2, Clock, Trash, DollarSign } from "lucide-react";
+import { Car, Check, Calendar, Palette, Building2, Clock, Trash, DollarSign, Edit } from "lucide-react";
 import {CarItem} from "@/components/CarItem";
 import { Vehiculo } from "@/lib/interfaces/vehiculos";
 import { obtenerVehiculo } from "@/lib/funciones/vehiculos";
@@ -16,6 +16,9 @@ import { updateStatusDate, insertarCita } from "@/lib/funciones/citas";
 import { changeStateVehiculo } from "@/lib/funciones/vehiculos";
 import { Input } from "@/components/ui/input";
 import { DateTimePicker } from "@/components/DateTimePicker";
+import Profit from "@/components/Profit";
+import { insertarVenta } from "@/lib/funciones/ventas";
+import { Toaster } from "@/components/ui/sonner";
 const statusMap = {
     1: "Programada",
     2: "Cancelada",
@@ -26,9 +29,12 @@ export default function DatePage() {
     const [date, setDate] = useState<Citas | null>(null);
     const [car, setCar] = useState<Vehiculo | null>(null);
     const [bookSale, setBookSale] = useState<boolean>(false);
+    const [makeSale, setMakeSale] = useState<boolean>(false);
     const [precioVenta, setPrecioVenta] = useState<string>("");
 
     const [booking, setBooking] = useState<Citas | null>(null);
+
+  
 
     const getDate = async () => {
         const res = await getDateById(Number(id));
@@ -46,28 +52,12 @@ export default function DatePage() {
         
     }, [id]);
 
-    const handleBooking = async (date: Citas, booking: CitasCreate)=>{
-        //1- cambiar de estado a la cita actual a 1 (realizada)
-        const res = await updateStatusDate(Number(id), 1);
-        //2- crear una nueva cita con la fecha seleccionada y descripcion de reserva
-        const nuevaCita = {
-            ID_Cliente: date.ID_Cliente,
-            ID_Automotores: date.ID_Automotores,
-            Fecha_Cita: booking.Fecha_Cita,
-            Estado: 1, // Programada
-            Descripcion: `Venta del vehiculo a: $${precioVenta}`
-        };
-        const newDate = await insertarCita(nuevaCita);
-        //3- cambiar estado del vehiculo a 4 (reservado)
-        const changeCarStatus = await changeStateVehiculo(date.ID_Automotores, 4);
-    }
-
-
+   
     const bookSaleView = () => {
         return (
             <Card>
                 <CardHeader>
-                    <CardTitle>Concretar venta</CardTitle>
+                    <CardTitle className="flex flex-row items-center gap-2"><Edit className="h-5 w-5 mr-2" /> Realizar reserva</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                     <div className="space-y-2">
@@ -113,13 +103,44 @@ export default function DatePage() {
                         </div>
                     </div>
                     
-                    <Button variant="default" size="sm" onClick={() => makeDeal()}>Concretar venta</Button>
+                    <Button variant="default" size="sm" onClick={() => handleBookSale()}>Realizar reserva</Button>
                 </CardContent>
             </Card>
         );
     }
 
-    const makeDeal = async () => {
+    const makeSaleView = () => {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex flex-row items-center gap-2"><DollarSign className="h-5 w-5 mr-2" /> Concretar venta</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-2">
+                        <Label>Venta del vehiculo a:</Label>
+                        <div className="flex flex-row gap-2">
+                            <Input 
+                                type="number" 
+                                placeholder="Precio de venta negociado" 
+                                value={precioVenta} 
+                                onChange={(e) => setPrecioVenta(e.target.value)} 
+                            />
+                            {precioVenta && car?.Precio_De_Compra && (
+                                <Profit precioCompra={car.Precio_De_Compra} precioVenta={Number(precioVenta)} />
+                            )}
+                        </div>
+                        
+                    </div>
+                </CardContent>
+                <CardFooter className="flex flex-row gap-2 justify-between">
+                    <Button variant="destructive" size="sm" onClick={() => handleCancelSale()}><Trash className="h-3 w-3 mr-2" />Cancelar</Button>
+                    <Button variant="default" size="sm" onClick={() => handleSale()}>Concretar venta</Button>
+                </CardFooter>
+            </Card>
+        );
+    }
+
+    const handleBookSale = async () => {
         try {
             if (!date || !car || !precioVenta || !booking?.Fecha_Cita) {
                 toast.error("Por favor, complete todos los campos");
@@ -155,7 +176,43 @@ export default function DatePage() {
         }
     };
 
-  
+
+    const handleSale = async () => {
+        try {
+            const res = await changeStateVehiculo(car?.ID || 0, 5);
+            console.log(res);
+         
+            if(res && precioVenta && car?.Precio_De_Compra && date?.ID_Cliente){
+                try {
+                    const newSale = await insertarVenta(car.ID, date?.ID_Cliente || 0, Number(precioVenta), Number(id));
+                    console.log(newSale);
+                    await updateStatusDate(Number(id), 3);
+                    toast.success("Venta concretada exitosamente");
+                
+                    getDate();
+                } catch (error) {
+                    console.error("Error al concretar la venta:", error);
+                    toast.error("Error al concretar la venta");
+                }
+            }
+        } catch (error) {
+            console.error("Error al cambiar el estado del vehiculo:", error);
+            toast.error("Error al cambiar el estado del vehiculo");
+        }
+    }
+
+    const handleCancelSale = async () => {
+        try {
+            await changeStateVehiculo(car?.ID || 0, 3); 
+            await updateStatusDate(Number(id), 3);
+            toast.success("Cita cancelada exitosamente");
+            getDate();
+        } catch (error) {
+            console.error("Error al cancelar la cita:", error);
+            toast.error("Error al cancelar la cita");
+        }
+    }
+    
     return (
         <div className="flex flex-col gap-2 space-y-2 container mx-auto p-20 max-w-7xl w-6/7">
 
@@ -193,11 +250,11 @@ export default function DatePage() {
                     </div>
                 </CardContent>
                 <CardFooter className="flex flex-row gap-2 justify-between">
-                    <Button variant="destructive" size="sm"><Trash className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 2)}/> Cancelar cita</Button>
+                    <Button variant="destructive" size="sm" disabled={date?.Estado === 3}><Trash className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 2)}/> Cancelar cita</Button>
                     <div className="flex flex-row gap-2">
-                        <Button variant="default" size="sm"><Check className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 3)}/> Finalizar cita</Button>
-                        <Button variant="default" size="sm" onClick={() => setBookSale(true)}><DollarSign className="h-3 w-3 mr-2" /> Realizar reserva</Button>
-                        <Button variant="default" size="sm" onClick={() => setBookSale(true)}><DollarSign className="h-3 w-3 mr-2" /> Concretar venta</Button>
+                        <Button variant="default" size="sm" disabled={date?.Estado === 3}><Check className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 3)}/> Finalizar cita</Button>
+                        <Button variant="default" size="sm" onClick={() =>{ setBookSale(true); setMakeSale(false)}}><Edit className="h-3 w-3 mr-2" /> Realizar reserva</Button>
+                        <Button variant="default" size="sm" onClick={() => {setBookSale(false); setMakeSale(true)}}><DollarSign className="h-3 w-3 mr-2" /> Concretar venta</Button>
                     </div>
                 </CardFooter>
             </Card>
@@ -205,7 +262,12 @@ export default function DatePage() {
             {bookSale && (
                 bookSaleView()
             )}
-            
+
+            {makeSale && (
+                makeSaleView()
+            )}
+            <Toaster />
+
         </div>
     );
 }
