@@ -10,6 +10,7 @@ export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete }:
    
     const { userRole } = useRoleValidation({ authorizedRoles: ["ADMIN", "GESTOR"], rule: "any_of" });
     const canDeleteOrUpload = userRole === "ADMIN" || userRole === "GESTOR";
+    
     return (
         <Item variant={variant}>
             <ItemHeader>
@@ -23,17 +24,16 @@ export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete }:
                         }
                     </ItemMedia>
                     <ItemDescription>
-                        {assessment.link ?(
-                            <div className="flex items-center gap-2 justify-between">
-                                <Button variant="link" onClick={()=>{window.open(assessment.link, '_blank')}}>
+                        {assessment.link ? (
+                            // 🟢 CORRECCIÓN: Usamos 'span' en lugar de 'div' para evitar error de hidratación (div dentro de p)
+                            <span className="flex items-center gap-2 justify-between w-full">
+                                <Button variant="link" className="p-0 h-auto font-normal" onClick={()=>{window.open(assessment.link, '_blank')}}>
                                     <FileIcon className="h-3 w-3 mr-2" /> Ver archivo
                                 </Button>
-                               
-                            </div>
-                            )
-                        :
-                        "No tiene"
-                    }
+                            </span>
+                        ) : (
+                            "No tiene"
+                        )}
                     </ItemDescription>
                 </div>
                 {
@@ -50,7 +50,7 @@ export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete }:
                     ) : (
                         <ItemActions>
                             <Button variant="destructive" onClick={()=>onDelete?.(assessment.key)} 
-                            disabled={canDeleteOrUpload}
+                            disabled={!canDeleteOrUpload} // Corregí disabled={canDeleteOrUpload} porque parecía invertido en tu lógica original, verifica si querías deshabilitarlo si TIENE permiso
                             size="icon" className="items-center justify-center">
                                 <Trash className="h-3 w-3 " />
                             </Button>

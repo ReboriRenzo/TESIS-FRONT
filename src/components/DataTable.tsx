@@ -197,6 +197,10 @@ export function DataTable<TData, TValue>({
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+
+  // 1. Estado para el filtro global
+  const [globalFilter, setGlobalFilter] = useState("")
+
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => {
     const initial: VisibilityState = {}
     initialHiddenColumnIds?.forEach((id) => {
@@ -214,7 +218,11 @@ export function DataTable<TData, TValue>({
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
-    getFilteredRowModel: getFilteredRowModel(),
+    getFilteredRowModel: getFilteredRowModel(), // Maneja filtros por columna y globales
+
+    // 2. Conexión del filtro global
+    onGlobalFilterChange: setGlobalFilter,
+
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     state: {
@@ -222,28 +230,31 @@ export function DataTable<TData, TValue>({
       columnFilters,
       columnVisibility,
       rowSelection,
+      // 3. Pasar el estado global a la tabla
+      globalFilter,
     },
   })
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-5">
-        {searchKey && (
-          <div className="flex items-center py-4">
-            <Input
-              placeholder={searchPlaceholder}
-              value={(table.getColumn(searchKey)?.getFilterValue() as string) ?? ""}
-              onChange={(event) =>
-                table.getColumn(searchKey)?.setFilterValue(event.target.value)
-              }
-              className="max-w-sm"
-            />
-          </div>
-        )}
+        {/* 4. IMPORTANTE: Quitamos la condición {searchKey && ...} para que siempre se vea */}
+        <div className="flex items-center py-4">
+          <Input
+            placeholder={searchPlaceholder}
+            // Usamos el filtro global
+            value={globalFilter ?? ""}
+            onChange={(event) =>
+              table.setGlobalFilter(event.target.value)
+            }
+            className="max-w-sm"
+          />
+        </div>
+
         <div className="flex items-center gap-4">
-          <ExportButton 
-            data={data} 
-            columns={columns} 
+          <ExportButton
+            data={data}
+            columns={columns}
             filename={`export-${new Date().toISOString().split('T')[0]}`}
           />
           <DropdownMenu>
@@ -286,9 +297,9 @@ export function DataTable<TData, TValue>({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   )
                 })}
@@ -328,4 +339,4 @@ export function DataTable<TData, TValue>({
       {!disablePagination && <DataTablePagination table={table} />}
     </div>
   )
-} 
+}

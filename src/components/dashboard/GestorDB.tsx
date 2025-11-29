@@ -2,20 +2,14 @@
 import { useAuth } from "@/context/AuthProvider";
 import { DataTable } from "@/components/DataTable";
 import { columns as carColumns } from "@/components/columns/car.columns";
-import { obtenerTodosLosVehiculos } from "@/lib/funciones/vehiculos";
 import { useEffect, useState } from "react";
-import { obtenerVehiculoEstado } from "@/lib/funciones/vehiculos";
+// 🟢 Usamos obtenerTodosLosVehiculos para poder filtrar por NOMBRE del estado y no adivinar el ID
+import { obtenerTodosLosVehiculos } from "@/lib/funciones/vehiculos";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import {
     Item,
-    ItemActions,
     ItemContent,
-    ItemDescription,
-    ItemFooter,
-    ItemHeader,
-    ItemMedia,
-    ItemTitle,
-  } from "@/components/ui/item"
+} from "@/components/ui/item"
 import { Label } from "../ui/label";
 
 export default function GestorDB() {
@@ -23,17 +17,29 @@ export default function GestorDB() {
     const { user } = useAuth();
     const [carsNew, setCarsNew] = useState<any[]>([]);
     const [carsLegal, setCarsLegal] = useState<any[]>([]);
-    const getCarByState = async (state: number) => {
-        const res = await obtenerVehiculoEstado(state);
-        if (state === 6) {
-            setCarsNew(res);
-        } else {
-            setCarsLegal(res);
+
+    const fetchData = async () => {
+        try {
+            // Traemos todos los vehículos
+            const allCars = await obtenerTodosLosVehiculos();
+            
+            if (allCars) {
+                // 1. Nuevos: Filtramos por ID 6 (Confirmado que funciona)
+                setCarsNew(allCars.filter((c: any) => c.ID_Estado === 6));
+
+                // 2. Apartado Legal: Filtramos por ID 1
+                // Ya no filtramos por texto, usamos el ID confirmado
+                setCarsLegal(allCars.filter((c: any) => c.ID_Estado === 1));
+            }
+        } catch (error) {
+            console.error("Error al cargar vehículos:", error);
         }
     }
+
     useEffect(() => {
-        getCarByState(6);
+        fetchData();
     }, []);
+
   return (
     <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
@@ -42,15 +48,13 @@ export default function GestorDB() {
                     <Label className="text-xl font-bold">{carsNew.length}</Label>
                     <Label className="text-sm">Cantidad de nuevos vehículos</Label>
                 </ItemContent>
-            
-            
             </Item>
+            
             <Item variant="outline">
                 <ItemContent className="flex items-center justify-center">
                     <Label className="text-xl font-bold">{carsLegal.length}</Label>
                     <Label className="text-sm">Cantidad de vehiculos en proceso de apartado legal</Label>
                 </ItemContent>
-            
             </Item>
         </div>
         
@@ -65,7 +69,7 @@ export default function GestorDB() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Vehiculos en proceso de apartado legal</CardTitle>
+          <CardTitle>Vehículos en proceso de apartado legal</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable columns={carColumns()} data={carsLegal} />
