@@ -26,9 +26,9 @@ export default function TecAssessmentItem({
         try {
             const res = await getResultTecAssessmentByCarAndAssessment(Number(id), Number(idAssessment));
             console.log(res);
-            setResult(res as unknown as TecAssessmentResult);
+            setResult(res);
         } catch (error) {
-            console.log("No hay resultado para este assessment:", error);
+            console.error("Error obteniendo resultado para este assessment:", error);
             setResult(null);
         }
     }

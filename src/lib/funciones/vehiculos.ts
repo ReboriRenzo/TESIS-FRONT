@@ -160,10 +160,21 @@ export const getCarTecAssessmentResults = async (id: number) => {
   return data as TecAssessmentResult[] | null;
 }
 
-export const getResultTecAssessmentByCarAndAssessment = async (idCar: number, idAssessment: number): Promise<TecAssessmentResult> => {
-  const { data, error } = await supabase.from("Respuestas").select("*").eq("ID_VEHICULO", idCar).eq("ID_Evaluacion", idAssessment).single();
+export const getResultTecAssessmentByCarAndAssessment = async (idCar: number, idAssessment: number): Promise<TecAssessmentResult | null> => {
+  const { data, error } = await supabase
+    .from("Respuestas")
+    .select("*")
+    .eq("ID_VEHICULO", idCar)
+    .eq("ID_Evaluacion", idAssessment)
+    .maybeSingle();
+  
   if (error) {
+      // Si el error es "no rows returned" (PGRST116), es normal cuando no hay datos
+      if (error.code === 'PGRST116') {
+          return null;
+      }
       throw new Error("Error obteniendo resultado de evaluación: " + error.message);
   }
-  return data as TecAssessmentResult;
+  
+  return data as TecAssessmentResult | null;
 }

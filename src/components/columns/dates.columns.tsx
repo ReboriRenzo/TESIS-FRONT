@@ -18,6 +18,7 @@ const statusMap = {
     1: "Programada",
     2: "Cancelada",
     3: "Realizada",
+    4: "Reservada",
 }
 export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<any>[] => [
     {
@@ -82,10 +83,12 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
         header: "Estado",
         cell: ({ row }) => {
             const cita = row.original;
+            const estado = cita.Estado;
             return <div className="flex items-center space-x-1">
-                {cita.Estado === 1 ? <Badge variant="outline">Programada</Badge> : 
-                cita.Estado === 2 ? <Badge variant="destructive">Cancelada</Badge> :
-                 <Badge variant="default">Realizada</Badge>}
+                {estado === 1 ? <Badge variant="outline">Programada</Badge> : 
+                estado === 2 ? <Badge variant="destructive">Cancelada</Badge> :
+                estado === 4 ? <Badge variant="secondary">Reservada</Badge> :
+                <Badge variant="default">Realizada</Badge>}
             </div>;
         },
     },

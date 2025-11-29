@@ -203,12 +203,18 @@ export default function CarPage() {
 
   const handleSubmitNewDate = async (data: any) => {
     try {
+      // Validar que el vehículo no esté reservado o vendido
+      if (car?.ID_Estado === 4 || car?.ID_Estado === 5) {
+        toast.error("No se pueden crear citas para vehículos reservados o vendidos");
+        return;
+      }
       await insertarCita(data);
       toast.success("Cita creada exitosamente");
       setOpenNewDate(false);
       getCitas(Number(id));
-    } catch (error) {
-      toast.error("Error al crear la cita");
+    } catch (error: any) {
+      console.error("Error al crear la cita:", error);
+      toast.error(error.message || "Error al crear la cita");
     }
   }
   const assessmentsMap  = [
@@ -323,9 +329,15 @@ export default function CarPage() {
               
               <div className="flex flex-row gap-2 justify-start items-center">
                 <h1 className="text-2xl font-bold">Citas</h1>
-                <Button variant="default" size="icon" onClick={() => {
-                  setOpenNewDate(true);
-                }}>
+                <Button 
+                  variant="default" 
+                  size="icon" 
+                  disabled={car?.ID_Estado === 4 || car?.ID_Estado === 5}
+                  onClick={() => {
+                    setOpenNewDate(true);
+                  }}
+                  title={car?.ID_Estado === 4 || car?.ID_Estado === 5 ? "No se pueden crear citas para vehículos reservados o vendidos" : "Crear nueva cita"}
+                >
                   <Calendar className="h-3 w-3" /> 
                 </Button>
               </div>

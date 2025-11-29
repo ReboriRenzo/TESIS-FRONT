@@ -83,6 +83,22 @@ export async function getDatesByFilters(filtros: {
 
 export async function insertarCita(cita: CitasCreate): Promise<Citas> {
     console.log(cita);
+    
+    // Validar que el vehículo no esté reservado o vendido
+    const { data: vehiculo, error: vehiculoError } = await supabase
+        .from("Automotores")
+        .select("ID_Estado")
+        .eq("ID", cita.ID_Automotores)
+        .single();
+    
+    if (vehiculoError) {
+        throw new Error("Error verificando estado del vehículo: " + vehiculoError.message);
+    }
+    
+    if (vehiculo.ID_Estado === 4 || vehiculo.ID_Estado === 5) {
+        throw new Error("No se pueden crear citas para vehículos reservados o vendidos");
+    }
+    
     cita.Estado = 1;
     const { data, error } = await supabase
     .from("Citas")

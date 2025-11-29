@@ -185,6 +185,13 @@ export default function DatesPage() {
                         >
                             Realizada
                         </Button>
+                        <Button
+                            variant={estadosSeleccionados.includes(4) ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => handleEstadoChange("4")}
+                        >
+                            Reservada
+                        </Button>
                     </div>
                 </div>
                 
