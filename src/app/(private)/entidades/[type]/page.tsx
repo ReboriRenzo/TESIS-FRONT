@@ -126,21 +126,52 @@ export default function ConfiguracionesPage() {
     },
   };
   const config = configMap[type];
+  
+  // Si el tipo es 'auditoria', la página se maneja en /entidades/auditoria/page.tsx
+  if (type === 'auditoria') {
+    return null;
+  }
+  
+  // Si el tipo no está en el configMap, mostrar error
+  if (!config) {
+    return (
+      <div className="container mx-auto p-20 max-w-7xl w-full">
+        <div className="text-center text-muted-foreground">
+          Configuración no encontrada para: {type}
+        </div>
+      </div>
+    );
+  }
 
   useEffect(() => {
     const fetchUserAndData = async () => {
       try {
         setIsLoading(true);
         
+        let userRole = null;
+        
         // Obtener datos del usuario actual
         if (user?.id) {
           const userData = await obtenerUsuarioPorId(user.id);
           setCurrentUser(userData);
+          userRole = userData.role;
         }
         
         // Obtener datos de la entidad
         if (config) {
-          const entityData = await config.getData();
+          let entityData = await config.getData();
+          
+          // Si es MECANICO y está en la página de vehículos, filtrar solo estado 2 (Apartado Técnico)
+          if (type === 'vehiculos' && userRole === 'MECANICO') {
+            entityData = entityData.filter((v: any) => v.ID_Estado === 2);
+          }
+          if (type === 'vehiculos' && userRole === 'GESTOR') {
+            entityData = entityData.filter((v: any) => v.ID_Estado === 6 || v.ID_Estado === 1);
+          }
+          if (type === 'vehiculos' && userRole === 'VENTAS') {
+            entityData = entityData.filter((v: any) => v.ID_Estado === 3 || v.ID_Estado === 4);
+          }
+          
           setData(entityData);
         }
       } catch (error) {
@@ -212,21 +243,32 @@ export default function ConfiguracionesPage() {
   };
 
   const handleEditVehicle = async (car: any) => {
+    console.log("handleEditVehicle llamado con:", car);
     try {
+      if (!car || !car.ID) {
+        throw new Error("Datos del vehículo inválidos");
+      }
+      
       // Cargar los datos completos del vehículo
+      console.log("Obteniendo vehículo con ID:", car.ID);
       const vehicleData = await obtenerVehiculo(car.ID);
+      console.log("Datos del vehículo obtenidos:", vehicleData);
       
       // Obtener la marca del vehículo
       const marcaId = vehicleData.Aut_Modelo?.Aut_Marca?.ID;
+      console.log("ID de marca:", marcaId);
       
       // Cargar los modelos de la marca si existe
       let modeloOptions: any[] = [];
       if (marcaId) {
+        console.log("Cargando modelos para marca:", marcaId);
         const modelos = await obtenerModelosPorMarca(marcaId);
         modeloOptions = modelos.map(m => ({ label: m.Nombre, value: String(m.ID) }));
+        console.log("Modelos cargados:", modeloOptions.length);
       }
       
       // Cargar la configuración del formulario y modificarla para edición
+      console.log("Cargando configuración del formulario");
       const baseConfig = await vehiculoConfig();
       
       // Modificar el formulario para edición: habilitar el campo de estado
@@ -264,12 +306,18 @@ export default function ConfiguracionesPage() {
         formValues.Año_Ingreso = String(fecha.getFullYear());
       }
       
+      console.log("Valores del formulario preparados:", formValues);
+      console.log("Configuración del formulario preparada:", editConfig);
+      
       setEditingVehicle(vehicleData);
       setEditFormValues(formValues);
       setEditFormConfig(editConfig);
+      console.log("Abriendo diálogo de edición");
       setIsEditDialogOpen(true);
+      console.log("Estado isEditDialogOpen debería ser true ahora");
     } catch (error: any) {
       console.error("Error cargando vehículo:", error);
+      console.error("Stack trace:", error.stack);
       toast.error(error.message || "Error al cargar el vehículo");
     }
   };
@@ -282,7 +330,18 @@ export default function ConfiguracionesPage() {
     );
   }
 
-  const canCreate = currentUser?.role && config.canCreate && config.canCreate.includes(currentUser.role);
+  // Los mecánicos no pueden crear vehículos ni editar
+  // Determinar si el usuario puede crear entidades
+  // VENTAS no puede crear: vehiculos, colores, marca, modelo
+  const canCreate = currentUser?.role && 
+                    config.canCreate && 
+                    config.canCreate.includes(currentUser.role) &&
+                    currentUser.role !== 'MECANICO' &&
+                    currentUser.role !== 'GESTOR' &&
+                    !(currentUser.role === 'VENTAS' && (type === 'vehiculos' || type === 'colores' || type === 'marca' || type === 'modelo'));
+  
+  // Los mecánicos no pueden editar vehículos
+  const canEdit = type === 'vehiculos' ? (currentUser?.role !== 'MECANICO' && currentUser?.role !== 'GESTOR') : true;
 
   return (
     <div className="container mx-auto p-20 max-w-7xl w-full space-y-5">
@@ -306,7 +365,7 @@ export default function ConfiguracionesPage() {
               type === 'usuarios' 
                 ? config.columns(undefined, undefined, refreshData) 
                 : type === 'vehiculos'
-                ? config.columns(handleEditVehicle)
+                ? config.columns(canEdit ? handleEditVehicle : undefined, currentUser?.role)
                 : config.columns()
             } 
             data={data} 
@@ -317,28 +376,47 @@ export default function ConfiguracionesPage() {
 
       {/* Diálogo de edición para vehículos */}
       {type === 'vehiculos' && (
-        <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
-          setIsEditDialogOpen(open);
-          if (!open) {
-            setEditingVehicle(null);
-            setEditFormValues(null);
-            setEditFormConfig(null);
-          }
-        }}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Editar Vehículo</DialogTitle>
-            </DialogHeader>
-            {editFormValues && editFormConfig && (
-              <DynamicForm 
-                config={editFormConfig}
-                onSubmit={handleEditSubmit} 
-                columns={config.formColumns}
-                defaultValues={editFormValues}
-              />
-            )}
-          </DialogContent>
-        </Dialog>
+        <>
+          {console.log("Renderizando diálogo, type:", type, "isEditDialogOpen:", isEditDialogOpen)}
+          <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+            console.log("Dialog onOpenChange llamado con:", open, "type:", type);
+            setIsEditDialogOpen(open);
+            if (!open) {
+              setEditingVehicle(null);
+              setEditFormValues(null);
+              setEditFormConfig(null);
+            }
+          }}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Editar Vehículo</DialogTitle>
+              </DialogHeader>
+              {editFormValues && editFormConfig ? (
+                <DynamicForm 
+                  config={editFormConfig}
+                  onSubmit={handleEditSubmit} 
+                  columns={config?.formColumns || 2}
+                  defaultValues={editFormValues}
+                />
+              ) : (
+                <div className="p-4">
+                  <p className="text-muted-foreground">
+                    {!editFormValues && !editFormConfig 
+                      ? "Cargando datos del vehículo..." 
+                      : !editFormValues 
+                      ? "Error: No se pudieron cargar los valores del formulario"
+                      : "Error: No se pudo cargar la configuración del formulario"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Estado: isEditDialogOpen={String(isEditDialogOpen)}, 
+                    editFormValues={String(!!editFormValues)}, 
+                    editFormConfig={String(!!editFormConfig)}
+                  </p>
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </div>
   );

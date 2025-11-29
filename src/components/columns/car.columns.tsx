@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "../StatusBadge";
 import { DataTableColumnHeader } from "../DataTable";
 
-export const columns = (onEdit?: (car: any) => void): ColumnDef<any>[] => [
+export const columns = (onEdit?: (car: any) => void, userRole?: string): ColumnDef<any>[] => [
     {
         accessorKey: "Patente",
         header: "Patente",
@@ -142,13 +142,23 @@ export const columns = (onEdit?: (car: any) => void): ColumnDef<any>[] => [
                             </Link>
                         </DropdownMenuItem>
                         
+                        {/* Ocultar botón de editar si el rol es MECANICO o GESTOR */}
+                        {userRole !== 'MECANICO' && userRole !== 'GESTOR' && (
                         <DropdownMenuItem 
-                            onClick={() => onEdit && onEdit(car)}
+                            onClick={() => {
+                                console.log("Botón Editar clickeado, onEdit existe:", !!onEdit, "car:", car);
+                                if (onEdit) {
+                                    onEdit(car);
+                                } else {
+                                    console.error("onEdit no está definido");
+                                }
+                            }}
                             className="flex items-center cursor-pointer"
                         >
                             <Pencil className="h-4 w-4 mr-2" />
                             Editar
                         </DropdownMenuItem>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             );

@@ -26,9 +26,24 @@ import DynamicForm from "@/components/DynamicForm";
 import { citasConfig, obtenerOpcionesClientes } from "@/lib/forms/citas.form";
 import { insertarCita } from "@/lib/funciones/citas";
 import { CarItem } from "@/components/CarItem";
+import { useAuth } from "@/context/AuthProvider";
+import { obtenerUsuarioPorId } from "@/lib/funciones/users";
+import { useRoleValidation } from "@/hooks/useRoleValidation";
+import { getResultTecAssessmentByCarAndAssessment } from "@/lib/funciones/vehiculos";
+import { registrarAccion } from "@/lib/utils/auditoria";
+
 export default function CarPage() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [car, setCar] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [allTecAssessmentsCompleted, setAllTecAssessmentsCompleted] = useState(false);
+  
+  // Verificar si el usuario es mecánico o gestor
+  const { isMecanico, isGestor } = useRoleValidation({
+    authorizedRoles: ["MECANICO", "GESTOR"],
+    rule: "any_of"
+  });
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState<string>("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -38,8 +53,46 @@ export default function CarPage() {
   const [openNewDate, setOpenNewDate] = useState(false);
   const [newDate, setNewDate] = useState<Citas | null>(null);
 
+  // Función para verificar si todas las evaluaciones técnicas están completas
+  const checkAllTecAssessmentsCompleted = async () => {
+    if (!car || tecAssessments.length === 0) return false;
+    
+    try {
+      const results = await Promise.all(
+        tecAssessments.map(assessment => 
+          getResultTecAssessmentByCarAndAssessment(Number(id), assessment.ID)
+        )
+      );
+      
+      // Verificar que todas las evaluaciones tengan resultados
+      const allCompleted = results.every(result => result !== null && result.Contenido !== null);
+      setAllTecAssessmentsCompleted(allCompleted);
+      return allCompleted;
+    } catch (error) {
+      console.error("Error verificando evaluaciones técnicas:", error);
+      return false;
+    }
+  };
+
+  // Función para verificar si todas las evaluaciones legales están completas
+  const checkAllLegalAssessmentsCompleted = () => {
+    if (!car) return false;
+    const allCompleted = assessmentsMap.every(assessment => car[assessment.key] !== null && car[assessment.key] !== undefined);
+    return allCompleted;
+  };
+
   useEffect(() => {
     const fetchCar = async () => {
+      // Obtener datos del usuario actual
+      if (user?.id) {
+        try {
+          const userData = await obtenerUsuarioPorId(user.id);
+          setCurrentUser(userData);
+        } catch (error) {
+          console.error("Error obteniendo usuario:", error);
+        }
+      }
+      
       const car = await obtenerVehiculo(Number(id));
       console.log(car);
       setCar(car);
@@ -49,7 +102,32 @@ export default function CarPage() {
       getCitas(Number(id));
     };
     fetchCar();
+  }, [id, user?.id]);
+  
+  // Recargar datos cuando la página se vuelve a enfocar (cuando se vuelve de otra página)
+  useEffect(() => {
+    const handleFocus = async () => {
+      if (id && car) {
+        // Recargar el vehículo y evaluaciones técnicas
+        const updatedCar = await obtenerVehiculo(Number(id));
+        setCar(updatedCar);
+        const assessments = await getAllTecAssessments();
+        setTecAssessments(assessments);
+      }
+    };
+    
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // Verificar evaluaciones cuando cambien los datos
+  useEffect(() => {
+    if (car && tecAssessments.length > 0) {
+      checkAllTecAssessmentsCompleted();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [car, tecAssessments, id]);
 
   const getCitas = async (id: number) => {
     try {
@@ -102,19 +180,28 @@ export default function CarPage() {
       setKey("");
       toast.success("Archivo subido correctamente");
 
-      if(car.ID_Estado === 6) {
-        toast.success("El vehículo ya esta en proceso de apartado legal");
+      // Si el vehículo está en estado "Iniciado" (6), cambiar a "Apartado Legal" (1)
+      if(updatedCar.ID_Estado === 6) {
         await changeStateVehiculo(Number(id), 1);
         setCar({...updatedCar, ID_Estado: 1});
+        toast.success("El vehículo ahora está en proceso de apartado legal");
         return;
       }
 
-      if (updatedCar.ID_Estado === 1 && updatedCar.Titulo_Automotor !== null && 
-        updatedCar.Cero_Ocho !== null && updatedCar.Cedula_Verde !== null && updatedCar.Informe_Automotor !== null) {
-        toast.success("El vehículo ya esta en proceso de apartado legal");
-        console.log("entra");
+      // Verificar que todas las 4 evaluaciones legales estén completas antes de pasar a "Apartado Técnico" (2)
+      const todasEvaluacionesLegalesCompletas = 
+        updatedCar.Titulo_Automotor !== null && 
+        updatedCar.Cero_Ocho !== null && 
+        updatedCar.Cedula_Verde !== null && 
+        updatedCar.Informe_Automotor !== null;
+
+      // Solo cambiar a estado 2 (Apartado Técnico) si:
+      // 1. El vehículo está en estado 1 (Apartado Legal)
+      // 2. TODAS las 4 evaluaciones legales están completas
+      if (updatedCar.ID_Estado === 1 && todasEvaluacionesLegalesCompletas) {
         await changeStateVehiculo(Number(id), 2);
         setCar({...updatedCar, ID_Estado: 2});
+        toast.success("Todas las evaluaciones legales completadas. El vehículo ahora está en evaluación técnica");
         return;
       }
 
@@ -175,6 +262,90 @@ export default function CarPage() {
     }
   };
 
+  // Función para aprobar evaluación técnica (solo para mecánicos)
+  const handleApproveTecAssessment = async () => {
+    try {
+      // Verificar que todas las evaluaciones técnicas estén completas
+      const allCompleted = await checkAllTecAssessmentsCompleted();
+      
+      if (!allCompleted) {
+        toast.error("Debe completar todas las evaluaciones técnicas antes de aprobar");
+        return;
+      }
+
+      // Cambiar el estado a "Venta" (3)
+      await changeStateVehiculo(Number(id), 3);
+      setCar({...car, ID_Estado: 3});
+      
+      // Registrar en auditoría
+      await registrarAccion(
+        user?.id,
+        "Aprobó evaluación técnica - Vehículo pasado a estado VENTA",
+        Number(id),
+        { estado_anterior: 2, estado_nuevo: 3, patente: car?.Patente }
+      );
+      
+      toast.success("Evaluación técnica aprobada. El vehículo ahora está en estado de Venta");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al aprobar la evaluación técnica");
+    }
+  };
+
+  // Función para iniciar evaluación legal (solo para gestores) - cambiar de INICIADO (6) a EVALUACION LEGAL (1)
+  const handleStartLegalAssessment = async () => {
+    try {
+      if (car.ID_Estado !== 6) {
+        toast.error("Solo se pueden iniciar evaluaciones legales para vehículos en estado INICIADO");
+        return;
+      }
+
+      // Cambiar el estado a "Apartado Legal" (1)
+      await changeStateVehiculo(Number(id), 1);
+      setCar({...car, ID_Estado: 1});
+      
+      // Registrar en auditoría
+      await registrarAccion(
+        user?.id,
+        "Inició evaluación legal - Vehículo pasado de INICIADO a EVALUACION LEGAL",
+        Number(id),
+        { estado_anterior: 6, estado_nuevo: 1, patente: car?.Patente }
+      );
+      
+      toast.success("Evaluación legal iniciada. El vehículo ahora está en estado de Evaluación Legal");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al iniciar la evaluación legal");
+    }
+  };
+
+  // Función para aprobar evaluación legal (solo para gestores)
+  const handleApproveLegalAssessment = async () => {
+    try {
+      // Verificar que todas las evaluaciones legales estén completas
+      const allCompleted = checkAllLegalAssessmentsCompleted();
+      
+      if (!allCompleted) {
+        toast.error("Debe completar todas las evaluaciones legales antes de aprobar");
+        return;
+      }
+
+      // Cambiar el estado a "Apartado Técnico" (2) automáticamente
+      await changeStateVehiculo(Number(id), 2);
+      setCar({...car, ID_Estado: 2});
+      
+      // Registrar en auditoría
+      await registrarAccion(
+        user?.id,
+        "Aprobó evaluación legal - Vehículo pasado a estado EVALUACION TECNICA",
+        Number(id),
+        { estado_anterior: 1, estado_nuevo: 2, patente: car?.Patente }
+      );
+      
+      toast.success("Evaluación legal completada. El vehículo ahora está en estado de Evaluación Técnica");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al aprobar la evaluación legal");
+    }
+  };
+
   const getCitasConfig = async () => {
     const config = { ...citasConfig };
     
@@ -208,7 +379,16 @@ export default function CarPage() {
         toast.error("No se pueden crear citas para vehículos reservados o vendidos");
         return;
       }
-      await insertarCita(data);
+      const nuevaCita = await insertarCita(data);
+      
+      // Registrar en auditoría
+      await registrarAccion(
+        user?.id,
+        `Creó cita para vehículo`,
+        Number(id),
+        { cita_id: nuevaCita.ID, cliente_id: data.ID_Cliente, fecha_cita: data.Fecha_Cita }
+      );
+      
       toast.success("Cita creada exitosamente");
       setOpenNewDate(false);
       getCitas(Number(id));
@@ -236,16 +416,17 @@ export default function CarPage() {
     }
 ]
 
-  if (!car) return <div>Cargando...</div>;
+  if (!car) return <div className="flex items-center justify-center min-h-screen">Cargando...</div>;
   return (
-    <div className="flex flex-col gap-2 space-y-2">
+    <div className="container mx-auto max-w-7xl px-4 py-6">
+      <div className="flex flex-col gap-4">
         <Card>
-        <CardHeader className=" justify-baseline items-center gap-2 flex flex-row">
+        <CardHeader className="justify-baseline items-center gap-2 flex flex-row">
             <CardTitle>Vehículo {car.Patente} - {car.Aut_Modelo.Aut_Marca.Nombre} {car.Aut_Modelo.Nombre}</CardTitle>
             <StatusBadge status={car.ID_Estado} label={car.Aut_Estado?.Nombre} />
         </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-2 space-y-5">
-              <div className="space-y-2 bg-slate-100 p-4 rounded-3xl col-span-1">
+          <CardContent className={`grid gap-4 ${(isMecanico || isGestor) ? 'grid-cols-1 max-w-3xl mx-auto' : 'grid-cols-1 md:grid-cols-2'}`}>
+              <div className="space-y-2 bg-slate-100 p-4 rounded-3xl">
                   <h1 className="text-2xl font-bold">Información del vehículo</h1>
                   <CarItem label="Vehículo" value={car.Patente} icon={<Car className="h-3 w-3 mr-2" />} />
                   <CarItem label="Color" value={car.Aut_Color.Nombre} icon={<Palette className="h-3 w-3 mr-2" />} />
@@ -257,8 +438,21 @@ export default function CarPage() {
                   <CarItem label="Precio de venta" value={`$${car.Precio_De_Venta.toLocaleString('es-ES', { style: 'currency', currency: 'ARS' })}`} icon={<Building2 className="h-3 w-3 mr-2" />} />
               </div>
 
-              <div className="space-y-2  p-4 rounded-xl col-span-1">
+              {/* Mostrar evaluaciones legales para gestores y otros roles (ocultar para mecánicos) */}
+              {!isMecanico && (
+              <div className="space-y-2  p-4 rounded-xl">
                   <h1 className="text-2xl font-bold">Evaluaciones legales</h1>
+                  {/* Botón para iniciar evaluación legal (solo para gestores, cuando el vehículo está en estado INICIADO) */}
+                  {isGestor && car.ID_Estado === 6 && (
+                    <Button 
+                      variant="default" 
+                      onClick={handleStartLegalAssessment}
+                      className="w-full mb-4"
+                    >
+                      <Check className="h-4 w-4 mr-2" />
+                      Iniciar Evaluación Legal
+                    </Button>
+                  )}
                   <div className="my-5">
                     {(() => {
                       const completed = assessmentsMap.filter(assessment => car[assessment.key]).length;
@@ -300,15 +494,40 @@ export default function CarPage() {
                           ))
                       }
                   </ScrollArea>
+                  {/* Botón para iniciar evaluación legal (solo para gestores, vehículos en estado INICIADO) */}
+                  {isGestor && car.ID_Estado === 6 && (
+                    <Button 
+                      variant="default" 
+                      onClick={handleStartLegalAssessment}
+                      className="w-full mt-4"
+                    >
+                      <Check className="h-4 w-4 mr-2" />
+                      Iniciar Evaluación Legal
+                    </Button>
+                  )}
+                  {/* Botón para finalizar evaluación legal (solo para gestores, vehículos en estado EVALUACION LEGAL) */}
+                  {isGestor && car.ID_Estado === 1 && (
+                    <Button 
+                      variant="default" 
+                      onClick={handleApproveLegalAssessment}
+                      disabled={!checkAllLegalAssessmentsCompleted()}
+                      className="w-full mt-4"
+                    >
+                      <Check className="h-4 w-4 mr-2" />
+                      Finalizar Evaluación Legal
+                    </Button>
+                  )}
               </div>
-
+              )}
               
               
           </CardContent>
 
+          {/* Ocultar evaluaciones técnicas para gestores */}
+          {!isGestor && (
           <CardContent>
-          <div className="grid grid-cols-2 gap-2 col-span-2">
-            <div className="space-y-2  p-4 rounded-xl col-span-1">
+          <div className={`grid gap-4 ${isMecanico ? 'grid-cols-1 max-w-4xl mx-auto' : 'grid-cols-1 md:grid-cols-2'}`}>
+            <div className="space-y-2  p-4 rounded-xl">
                     <h1 className="text-2xl font-bold">Evaluaciones técnicas</h1>
                     <div className="flex flex-col gap-2">
                       {
@@ -317,15 +536,36 @@ export default function CarPage() {
                         ))
                       }
                     </div>
+                    {/* Botón para aprobar evaluación técnica (solo para mecánicos) */}
+                    {isMecanico && (
+                      <Button 
+                        variant="default" 
+                        onClick={handleApproveTecAssessment}
+                        disabled={!allTecAssessmentsCompleted || car.ID_Estado !== 2}
+                        className="w-full"
+                      >
+                        <Check className="h-4 w-4 mr-2" />
+                        Aprobar Evaluación Técnica
+                      </Button>
+                    )}
+                    {/* Botón para aprobar vehículo (para otros roles, excepto gestores) */}
+                    {!isMecanico && !isGestor && (
                     <Button variant="default" onClick={handleApproveVehicle}
                     disabled={car.ID_Estado !== 2}
                     >
                       <Check className="h-3 w-3 mr-2" />
                       Aprobar vehículo
                   </Button>
+                    )}
             </div>
+          </div>
+          </CardContent>
+          )}
 
-            <div className="space-y-2  p-4 rounded-xl col-span-1">
+          {/* Ocultar citas para mecánicos y gestores */}
+          {!isMecanico && !isGestor && (
+          <CardContent>
+            <div className="space-y-2  p-4 rounded-xl">
               
               <div className="flex flex-row gap-2 justify-start items-center">
                 <h1 className="text-2xl font-bold">Citas</h1>
@@ -361,9 +601,9 @@ export default function CarPage() {
                   )
                 }
                
-              </div>
-          </div>
+            </div>
           </CardContent>
+          )}
         </Card>
 
         <Dialog open={open} onOpenChange={setOpen}>
@@ -419,6 +659,7 @@ export default function CarPage() {
 
         
         {/* <DynamicForm config={mecanicaFluidosConfig} onSubmit={()=>{}} /> */}
+      </div>
     </div>
   )
 }

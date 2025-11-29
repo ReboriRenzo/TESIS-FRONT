@@ -6,6 +6,8 @@ import { useRoleValidation } from "@/hooks/useRoleValidation";
 import { log } from "@/lib/utils";
 import GestorDB from "@/components/dashboard/GestorDB";
 import VentasDB from "@/components/dashboard/VentasDB";
+import MecanicoDB from "@/components/dashboard/MecanicoDB";
+import GestorLegalDB from "@/components/dashboard/GestorLegalDB";
 export default function HomePage() {
   const { user } = useAuth();
   
@@ -25,8 +27,13 @@ export default function HomePage() {
     rule: "any_of"
   });
 
+  const { userRole: gestorLegalRole, loading: loadingGestorLegal, isGestor: isGestorLegal } = useRoleValidation({
+    authorizedRoles: ["GESTOR"],
+    rule: "any_of"
+  });
+
   // Mostrar loading mientras se valida el rol
-  if (loadingGestor || loadingVentas || loadingMecanico) {
+  if (loadingGestor || loadingVentas || loadingMecanico || loadingGestorLegal) {
     return (
       <div className="container mx-auto p-6">
         <Card>
@@ -43,9 +50,14 @@ export default function HomePage() {
 
   return (
     <div className="container mx-auto p-6">
-      {/* Dashboard para ADMIN y GESTOR */}
-      {(isAdmin || isGestor) && (
+      {/* Dashboard para ADMIN (Gestor completo) */}
+      {isAdmin && (
         <GestorDB />
+      )}
+      
+      {/* Dashboard para GESTOR (solo evaluación legal) */}
+      {isGestorLegal && !isAdmin && (
+        <GestorLegalDB />
       )}
       
       {/* Dashboard para VENTAS */}
@@ -55,11 +67,11 @@ export default function HomePage() {
 
        {/* Dashboard para MECANICO */}
        {isMecanico && (
-        <div>El macanico le compro un lomito a la vecina de su casa</div>
+        <MecanicoDB />
       )}
       
       {/* Mensaje si no tiene permisos para ningún dashboard */}
-      {!isAdmin && !isGestor && !isVentas && !isMecanico && (
+      {!isAdmin && !isGestorLegal && !isVentas && !isMecanico && (
         <Card>
           <CardHeader>
             <CardTitle>Acceso no autorizado</CardTitle>

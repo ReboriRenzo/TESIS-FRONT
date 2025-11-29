@@ -33,9 +33,10 @@ export async function obtenerVehiculo(id: number): Promise<Vehiculo> {
     Aut_Color ( Nombre ),
     Aut_Modelo ( 
       Nombre,
-      Aut_Marca ( Nombre )
+      Aut_Marca ( ID, Nombre )
     ),
-    Proveedores ( Nombre )
+    Proveedores ( Nombre ),
+    Aut_Estado!ID_Estado ( Nombre )
   `)
   .eq("ID", id)
   .single(); 

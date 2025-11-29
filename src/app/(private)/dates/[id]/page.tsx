@@ -20,6 +20,8 @@ import { DateTimePicker } from "@/components/DateTimePicker";
 import Profit from "@/components/Profit";
 import { insertarVenta } from "@/lib/funciones/ventas";
 import { Toaster } from "@/components/ui/sonner";
+import { useAuth } from "@/context/AuthProvider";
+import { registrarAccion } from "@/lib/utils/auditoria";
 const statusMap = {
     1: "Programada",
     2: "Cancelada",
@@ -28,6 +30,7 @@ const statusMap = {
 }
 export default function DatePage() {
     const { id } = useParams();
+    const { user } = useAuth();
     const [date, setDate] = useState<Citas | null>(null);
     const [car, setCar] = useState<Vehiculo | null>(null);
     const [bookSale, setBookSale] = useState<boolean>(false);
@@ -168,6 +171,14 @@ export default function DatePage() {
                 throw new Error("Error actualizando la cita: " + updateError.message);
             }
 
+            // Registrar en auditoría
+            await registrarAccion(
+                user?.id,
+                `Reservó vehículo - Precio: $${precioVenta}`,
+                car.ID,
+                { estado_anterior: 3, estado_nuevo: 4, precio_venta: precioVenta, fecha_reserva: fechaReserva.toISOString() }
+            );
+
             toast.success("Reserva realizada exitosamente");
             setBookSale(false);
             setPrecioVenta("");
@@ -193,6 +204,15 @@ export default function DatePage() {
                     const newSale = await insertarVenta(car.ID, date?.ID_Cliente || 0, Number(precioVenta), Number(id));
                     console.log(newSale);
                     await updateStatusDate(Number(id), 3);
+                    
+                    // Registrar en auditoría
+                    await registrarAccion(
+                        user?.id,
+                        `Concretó venta - Precio: $${precioVenta}`,
+                        car.ID,
+                        { estado_anterior: 4, estado_nuevo: 5, precio_venta: precioVenta, cliente_id: date?.ID_Cliente }
+                    );
+                    
                     toast.success("Venta concretada exitosamente");
                 
                     getDate();
@@ -211,6 +231,15 @@ export default function DatePage() {
         try {
             await changeStateVehiculo(car?.ID || 0, 3); 
             await updateStatusDate(Number(id), 3);
+            
+            // Registrar en auditoría
+            await registrarAccion(
+                user?.id,
+                `Canceló cita y liberó vehículo`,
+                car?.ID || undefined,
+                { estado_anterior: 4, estado_nuevo: 3, cita_id: Number(id) }
+            );
+            
             toast.success("Cita cancelada exitosamente");
             getDate();
         } catch (error) {

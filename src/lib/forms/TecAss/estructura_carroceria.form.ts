@@ -8,22 +8,22 @@ export const estructuralCarroceriaConfig: FormConfig = {
   submitText: "Guardar Evaluación Estructural",
   schema: z.object({
     danio_estructural_evidente: z.boolean(),
-    danio_estructural_evidente_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
+    danio_estructural_evidente_desc: z.string().min(1, "La observación es obligatoria").max(300, "Máximo 300 caracteres para la observación"),
     
     paneles_alineados_uniformes: z.boolean(),
-    paneles_alineados_uniformes_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
+    paneles_alineados_uniformes_desc: z.string().min(1, "La observación es obligatoria").max(300, "Máximo 300 caracteres para la observación"),
     
     espesor_pintura_uniforme: z.boolean(),
-    espesor_pintura_uniforme_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
+    espesor_pintura_uniforme_desc: z.string().min(1, "La observación es obligatoria").max(300, "Máximo 300 caracteres para la observación"),
     
     seguridad_pasiva_ok: z.boolean(),
-    seguridad_pasiva_ok_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
+    seguridad_pasiva_ok_desc: z.string().min(1, "La observación es obligatoria").max(300, "Máximo 300 caracteres para la observación"),
     
     cristales_espejos_sin_danos: z.boolean(),
-    cristales_espejos_sin_danos_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
+    cristales_espejos_sin_danos_desc: z.string().min(1, "La observación es obligatoria").max(300, "Máximo 300 caracteres para la observación"),
 
     aire_acondicionado_ok: z.boolean(),
-    aire_acondicionado_ok_desc: z.string().max(300, "Máximo 300 caracteres para la observación").optional().nullable(),
+    aire_acondicionado_ok_desc: z.string().min(1, "La observación es obligatoria").max(300, "Máximo 300 caracteres para la observación"),
   }),
   fields: [
     { name: "danio_estructural_evidente", label: "¿Hay soldaduras, pliegues o 'arrugas' estructurales evidentes?", type: "checkbox", required: true },

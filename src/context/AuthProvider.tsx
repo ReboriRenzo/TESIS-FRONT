@@ -39,25 +39,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     try {
-      log(`AuthProvider: Intentando signIn con email: ${email}`);
-      const result = await supabase.auth.signInWithPassword({ email, password });
+      // Normalizar el email: trim y convertir a minúsculas
+      const normalizedEmail = email.trim().toLowerCase();
+      
+      log(`AuthProvider: Intentando signIn con email: ${normalizedEmail}`);
+      const result = await supabase.auth.signInWithPassword({ 
+        email: normalizedEmail, 
+        password 
+      });
       
       // Mostrar todo el objeto result
       log("AuthProvider: Resultado completo del signIn:");
       log(result);
       
+      if (result.error) {
+        log(`AuthProvider: Error en signIn: ${result.error.message}`);
+        
+        // Mejorar mensajes de error
+        if (result.error.message.includes("Invalid login credentials") || 
+            result.error.message.includes("Email not confirmed")) {
+          result.error.message = "Credenciales inválidas o email no confirmado. Por favor, verifique sus credenciales o contacte al administrador.";
+        }
+      }
+      
       if (result.data.user && result.data.session) {
         log("AuthProvider: Login exitoso");
-        log(`Usuario: ${result}`);
+        log(`Usuario: ${result.data.user.email}`);
         setUser(result.data.user);
       } else {
         log("AuthProvider: Login falló - no hay usuario o sesión");
       }
       
       return result;
-    } catch (error) {
+    } catch (error: any) {
       log(`AuthProvider: Error en signIn: ${error}`);
-      throw error;
+      return {
+        data: { user: null, session: null },
+        error: {
+          message: error.message || "Error al iniciar sesión. Por favor, intente nuevamente.",
+          status: 400
+        }
+      };
     }
   };
 

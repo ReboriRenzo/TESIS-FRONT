@@ -3,6 +3,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { DataTable } from "@/components/DataTable";
 import { columns as carColumns } from "@/components/columns/car.columns";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 // 🟢 Usamos obtenerTodosLosVehiculos para poder filtrar por NOMBRE del estado y no adivinar el ID
 import { obtenerTodosLosVehiculos } from "@/lib/funciones/vehiculos";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -15,6 +16,7 @@ import { Label } from "../ui/label";
 export default function GestorDB() {
 
     const { user } = useAuth();
+    const router = useRouter();
     const [carsNew, setCarsNew] = useState<any[]>([]);
     const [carsLegal, setCarsLegal] = useState<any[]>([]);
 
@@ -40,6 +42,13 @@ export default function GestorDB() {
         fetchData();
     }, []);
 
+    // Función para manejar la edición de vehículos - redirige a la página de entidades
+    const handleEditVehicle = (car: any) => {
+        router.push(`/entidades/vehiculos`);
+        // Nota: La página de entidades/vehiculos tiene su propia lógica de edición
+        // que se activará cuando el usuario haga clic en editar desde esa página
+    };
+
   return (
     <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
@@ -63,7 +72,7 @@ export default function GestorDB() {
           <CardTitle>Nuevos Vehículos</CardTitle>
         </CardHeader>
         <CardContent>
-          <DataTable columns={carColumns()} data={carsNew} />
+          <DataTable columns={carColumns(handleEditVehicle)} data={carsNew} />
         </CardContent>
       </Card>
 
@@ -72,7 +81,7 @@ export default function GestorDB() {
           <CardTitle>Vehículos en proceso de apartado legal</CardTitle>
         </CardHeader>
         <CardContent>
-          <DataTable columns={carColumns()} data={carsLegal} />
+          <DataTable columns={carColumns(handleEditVehicle)} data={carsLegal} />
         </CardContent>
       </Card>
     </div>

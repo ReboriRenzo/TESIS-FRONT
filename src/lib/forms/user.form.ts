@@ -6,8 +6,7 @@ const roles = [
   { label: "Administrador", value: "ADMIN" },
   { label: "Vendedor", value: "VENTAS" },
   { label: "Mecánico", value: "MECANICO" },
-  { label: "Gestor", value: "GESTOR" },
-  { label: "Recursos Humanos", value: "RRHH" }
+  { label: "Gestor", value: "GESTOR" }
 ];
 
 export const userConfig: FormConfig = {

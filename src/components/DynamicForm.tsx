@@ -149,8 +149,25 @@ export default function DynamicForm({
   }, [parentValue, initialLoadDone.current]); // Solo ejecutar cuando cambia parentValue y después de la carga inicial
 
   const handleFormSubmit = async (data: any) => {
-    console.log("FORMULARIO ENVIADO", data);
-    await onSubmit(data);
+    console.log("=== DynamicForm: handleFormSubmit llamado ===");
+    console.log("Datos del formulario:", JSON.stringify(data, null, 2));
+    console.log("onSubmit existe:", !!onSubmit);
+    
+    try {
+      if (!onSubmit) {
+        console.error("onSubmit no está definido!");
+        return;
+      }
+      
+      await onSubmit(data);
+      console.log("=== DynamicForm: onSubmit completado exitosamente ===");
+    } catch (error: any) {
+      console.error("=== DynamicForm: Error en handleFormSubmit ===");
+      console.error("Error:", error);
+      console.error("Error message:", error?.message);
+      console.error("Error stack:", error?.stack);
+      throw error; // Re-lanzar el error para que se maneje en el componente padre
+    }
   };
 
   const renderField = (field: Field) => {
@@ -315,7 +332,15 @@ export default function DynamicForm({
       }
       
       <CardContent className="my-4">
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit, (errors) => {
+          console.error("=== DynamicForm: Errores de validación ===");
+          console.error("Errores:", errors);
+          console.error("Número de errores:", Object.keys(errors).length);
+          // Mostrar errores en la consola para debugging
+          Object.keys(errors).forEach((key) => {
+            console.error(`Campo ${key}:`, errors[key]);
+          });
+        })} className="space-y-4">
           <div className={cn(
             "grid grid-cols-1 gap-4",
             columns === 2 && "md:grid-cols-2",
@@ -334,6 +359,11 @@ export default function DynamicForm({
             type="submit"
             className="w-full mt-4"
             disabled={isLoading}
+            onClick={() => {
+              console.log("=== DynamicForm: Botón de submit clickeado ===");
+              console.log("isLoading:", isLoading);
+              console.log("Errores del formulario:", errors);
+            }}
           >
             {isLoading ? 'Procesando...' : formConfig.submitText}
           </Button>
