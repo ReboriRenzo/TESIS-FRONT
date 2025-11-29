@@ -34,21 +34,21 @@ const navigationItems = [
         name: "Marcas",
         href: "/entidades/marca",
         icon: Building2,
-        authorizedRoles: ["ADMIN", "VENTAS"],
+        authorizedRoles: ["ADMIN"],
         rule: "any_of",
       },
       {
         name: "Modelos",
         href: "/entidades/modelo",
         icon: Car,
-        authorizedRoles: ["ADMIN", "VENTAS"],
+        authorizedRoles: ["ADMIN"],
         rule: "any_of",
       },
       {
         name: "Colores",
         href: "/entidades/colores",
         icon: Palette,
-        authorizedRoles: ["ADMIN", "VENTAS"],
+        authorizedRoles: ["ADMIN"],
         rule: "any_of",
       }
     ]
@@ -100,6 +100,13 @@ const navigationItems = [
     href: "/entidades/cliente",
     icon: Users,
     authorizedRoles: ["ADMIN", "VENTAS"],
+    rule: "any_of",
+  },
+  {
+    name: "Vehículos",
+    href: "/entidades/vehiculos",
+    icon: Car,
+    authorizedRoles: ["MECANICO"],
     rule: "any_of",
   }
 ];

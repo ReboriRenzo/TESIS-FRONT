@@ -22,19 +22,60 @@ export default function TecAssessmentItem({
   idAssessment: string, 
 }) {
     const [result, setResult] = useState<TecAssessmentResult | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    
     const getResult = async () => {
         try {
+            setIsLoading(true);
             const res = await getResultTecAssessmentByCarAndAssessment(Number(id), Number(idAssessment));
-            console.log(res);
+            console.log(`TecAssessmentItem [${idAssessment}] - Resultado obtenido:`, res);
             setResult(res);
         } catch (error) {
-            console.error("Error obteniendo resultado para este assessment:", error);
+            console.error(`TecAssessmentItem [${idAssessment}] - Error obteniendo resultado:`, error);
             setResult(null);
+        } finally {
+            setIsLoading(false);
         }
     }
+    
     useEffect(() => {
+        console.log(`TecAssessmentItem [${idAssessment}] - Montando componente, cargando datos...`);
         getResult();
-    }, []);
+    }, [id, idAssessment]);
+    
+    // Recargar cuando la página se vuelve a enfocar o cuando se detecta un cambio en la URL
+    useEffect(() => {
+        const handleFocus = () => {
+            console.log(`TecAssessmentItem [${idAssessment}] - Página enfocada, recargando datos...`);
+            getResult();
+        };
+        
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                console.log(`TecAssessmentItem [${idAssessment}] - Página visible, recargando datos...`);
+                getResult();
+            }
+        };
+        
+        // Recargar cuando se detecta que la página se recargó (usando storage event)
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === 'assessment_updated' && e.newValue) {
+                console.log(`TecAssessmentItem [${idAssessment}] - Evaluación actualizada detectada, recargando...`);
+                getResult();
+                localStorage.removeItem('assessment_updated');
+            }
+        };
+        
+        window.addEventListener('focus', handleFocus);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        window.addEventListener('storage', handleStorageChange);
+        
+        return () => {
+            window.removeEventListener('focus', handleFocus);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            window.removeEventListener('storage', handleStorageChange);
+        };
+    }, [id, idAssessment]);
    
     const getResultContent = () => {
         if (!result?.Contenido || typeof result.Contenido !== 'object') {
@@ -68,8 +109,8 @@ export default function TecAssessmentItem({
         <Item variant="outline" className="col-span-1 hover:bg-accent/50 transition-colors duration-100 cursor-pointer" >
         <ItemHeader>
             <ItemTitle>{title}</ItemTitle>
-            <Badge variant={result ? "default" : "destructive"}>
-                {result ? "Evaluado" : "No evaluado"}
+            <Badge variant={result && result.Contenido ? "default" : "destructive"}>
+                {result && result.Contenido ? "Evaluado" : "No evaluado"}
             </Badge>
         </ItemHeader>
         <ItemContent>

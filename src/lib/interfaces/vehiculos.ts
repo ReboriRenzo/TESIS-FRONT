@@ -16,6 +16,7 @@ export interface Aut_Color {
 }
 
 export interface Aut_Marca {
+  ID: number;
   Nombre: string;
 }
 

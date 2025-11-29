@@ -30,20 +30,31 @@ export default function VentasDB() {
         unaSemana.setHours(23, 59, 59, 999);
         return unaSemana;
       });
-    const getCarByState = async (state: number) => {
-        const res = await obtenerVehiculoEstado(state);
-        setCarsSales(res);
+    const getCarsByStates = async () => {
+        try {
+            // Obtener vehículos en estado VENTA (3) y RESERVADO (4)
+            const [carsVenta, carsReservado] = await Promise.all([
+                obtenerVehiculoEstado(3),
+                obtenerVehiculoEstado(4)
+            ]);
+            // Combinar ambos arrays
+            setCarsSales([...carsVenta, ...carsReservado]);
+        } catch (error) {
+            console.error("Error obteniendo vehículos:", error);
+        }
     }
+    
     const getDates = async () => {
         const res = await getDatesByFilters({
-            estados: [1],
+            estados: [1, 4], // Citas programadas y reservadas
             fechaInicio: fechaDesde,
             fechaFin: fechaHasta,
         });
         setDates(res);
     }
+    
     useEffect(() => {
-        getCarByState(3);
+        getCarsByStates();
         getDates();
     }, []);
   return (
@@ -52,7 +63,7 @@ export default function VentasDB() {
             <Item variant="outline" >
                 <ItemContent className="flex items-center justify-center">
                     <Label className="text-xl font-bold">{carsSales.length}</Label>
-                    <Label className="text-sm">Cantidad de vehículos en venta</Label>
+                    <Label className="text-sm">Vehículos en venta y reservados</Label>
                 </ItemContent>
             </Item>
             <Item variant="outline">
@@ -70,10 +81,10 @@ export default function VentasDB() {
         
       <Card>
         <CardHeader>
-          <CardTitle>Nuevos Vehículos</CardTitle>
+          <CardTitle>Vehículos en Venta y Reservados</CardTitle>
         </CardHeader>
         <CardContent>
-          <DataTable columns={carColumns()} data={carsSales} />
+          <DataTable columns={carColumns()} data={carsSales} searchKey="Patente" />
         </CardContent>
       </Card>
 
