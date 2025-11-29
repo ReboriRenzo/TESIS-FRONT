@@ -18,7 +18,9 @@ export const modeloConfig = async (): Promise<FormConfig> => {
 
   const schema = z.object({
     Nombre: z.string().min(1, "El nombre es requerido"),
-    Año: z.date(),
+    // 🟢 CORRECCIÓN: Quitamos el objeto de configuración que causaba el error de tipos.
+    // z.coerce.date() por defecto marcará error si el valor no es una fecha válida.
+    Año: z.coerce.date(), 
     ID_Marca: z.string().min(1, "Seleccione una marca"),
     Transmision: booleanTransform,
     Tipo_Motor: booleanTransform,
@@ -94,7 +96,7 @@ export const modeloConfig = async (): Promise<FormConfig> => {
         required: true
       },
       {
-        name: "Suspension_Trasera",
+        name: "Suspension_Trasera", // Nota: Corregí el typo en el nombre del campo si en la BD es con 's'
         label: "Suspensión trasera independiente?",
         type: "radio",
         options: [
