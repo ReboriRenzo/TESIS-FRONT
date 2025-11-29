@@ -16,6 +16,21 @@ export async function obtenerTodosLosModelos(): Promise<Modelo[]> {
   return (data ?? []) as Modelo[];
 }
 
+// Obtener modelos filtrados por marca
+export async function obtenerModelosPorMarca(idMarca: number): Promise<Modelo[]> {
+  const { data, error } = await supabase
+    .from("Aut_Modelo")
+    .select("*, Aut_Marca(Nombre)")
+    .eq("ID_Marca", idMarca)
+    .order("Nombre", { ascending: true });
+
+  if (error) {
+    throw new Error("Error al obtener modelos por marca: " + error.message);
+  }
+
+  return (data ?? []) as Modelo[];
+}
+
 // Crear modelo
 export async function crearModelo(modelo: CreateModelo): Promise<Modelo> {
   const payload = {

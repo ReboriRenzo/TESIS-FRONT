@@ -47,6 +47,8 @@ export interface Field {
   disabled?: boolean;
   fields?: Field[];
   readOnly?: boolean;
+  dependsOn?: string; // Campo del que depende este campo
+  loadOptions?: (dependentValue: string) => Promise<FieldOption[]>; // Función para cargar opciones dinámicamente
 }
 
 export interface FormConfig {

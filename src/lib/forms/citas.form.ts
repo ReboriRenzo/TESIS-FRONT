@@ -5,11 +5,16 @@ import { FormConfig } from "./types";
 import { obtenerVehiculoEstado } from "../funciones/vehiculos";
 import { obtenerTodosLosClientes } from "../funciones/clientes";
 
-// Función para obtener las opciones de vehículos en venta
+// Función para obtener las opciones de vehículos en venta (excluyendo reservados y vendidos)
 export const obtenerOpcionesVehiculosEnVenta = async () => {
     try {
-        const vehiculos = await obtenerVehiculoEstado(3);
-        return vehiculos.map(vehiculo => ({
+        const { obtenerTodosLosVehiculos } = await import("../funciones/vehiculos");
+        const todosLosVehiculos = await obtenerTodosLosVehiculos();
+        // Filtrar solo vehículos en estado 3 (Venta), excluyendo 4 (Reservado) y 5 (Vendido)
+        const vehiculosEnVenta = todosLosVehiculos.filter(vehiculo => 
+            vehiculo.ID_Estado === 3
+        );
+        return vehiculosEnVenta.map(vehiculo => ({
             value: vehiculo.ID.toString(),
             label: `${vehiculo.Aut_Modelo?.Aut_Marca?.Nombre || 'Sin marca'} ${vehiculo.Aut_Modelo?.Nombre || 'Sin modelo'} - ${vehiculo.Patente || 'Sin patente'}`
         }));

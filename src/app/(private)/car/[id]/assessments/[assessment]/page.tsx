@@ -41,10 +41,14 @@ export default function AssessmentPage() {
       
       try {
         const result = await getResultTecAssessmentByCarAndAssessment(Number(id), Number(assessment));
-        setExistingData(result.Contenido);
-        console.log("Datos existentes cargados:", result.Contenido);
+        if (result && result.Contenido) {
+          setExistingData(result.Contenido);
+          console.log("Datos existentes cargados:", result.Contenido);
+        } else {
+          setExistingData(null);
+        }
       } catch (error) {
-        console.log("No hay datos existentes para esta evaluación");
+        console.error("Error cargando datos existentes:", error);
         setExistingData(null);
       } finally {
         setIsLoading(false);
@@ -55,16 +59,17 @@ export default function AssessmentPage() {
   }, [id, assessment]);
 
   const handleSubmit = async (data: any) => {
-    const result = await inserResultTecAssessment({
-      ID_Evaluacion: Number(assessment),
-      Contenido: data,
-      ID_VEHICULO: Number(id)
-    });
-    console.log(result);
-    if(result) {
+    try {
+      const result = await inserResultTecAssessment({
+        ID_Evaluacion: Number(assessment),
+        Contenido: data,
+        ID_VEHICULO: Number(id)
+      });
+      console.log("Evaluación guardada:", result);
       toast.success("Evaluación guardada correctamente");
-    } else {
-      toast.error("Error al guardar la evaluación");
+    } catch (error: any) {
+      console.error("Error al guardar la evaluación:", error);
+      toast.error(error.message || "Error al guardar la evaluación");
     }
   }
   return (

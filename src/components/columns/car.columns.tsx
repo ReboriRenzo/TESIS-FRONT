@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "../StatusBadge";
 import { DataTableColumnHeader } from "../DataTable";
 
-export const columns = (): ColumnDef<any>[] => [
+export const columns = (onEdit?: (car: any) => void): ColumnDef<any>[] => [
     {
         accessorKey: "Patente",
         header: "Patente",
@@ -142,14 +142,12 @@ export const columns = (): ColumnDef<any>[] => [
                             </Link>
                         </DropdownMenuItem>
                         
-                        {/* 🟢 SOLUCIÓN BUG 2: Corregimos la ruta de edición */}
-                        {/* Antes tenías: /cs_guardian/users/edit/... que daba 404 */}
-                        {/* Ahora usamos: /car/${carId} que es la ruta válida */}
-                        <DropdownMenuItem asChild>
-                            <Link href={`/car/${carId}`} className="flex items-center cursor-pointer">
-                                <Pencil className="h-4 w-4 mr-2" />
-                                Editar
-                            </Link>
+                        <DropdownMenuItem 
+                            onClick={() => onEdit && onEdit(car)}
+                            className="flex items-center cursor-pointer"
+                        >
+                            <Pencil className="h-4 w-4 mr-2" />
+                            Editar
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

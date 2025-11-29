@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useState, useEffect, useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -32,13 +32,25 @@ export default function DynamicForm({
 }: DynamicFormProps) {
   const [formConfig, setFormConfig] = useState<FormConfig | null>(null);
   const [isConfigLoading, setIsConfigLoading] = useState(true);
+  const [dynamicOptions, setDynamicOptions] = useState<Record<string, FieldOption[]>>({});
+  const initialLoadDone = useRef(false);
 
   useEffect(() => {
     const loadConfig = async () => {
       try {
         setIsConfigLoading(true);
+        initialLoadDone.current = false; // Reiniciar el flag cuando se carga nueva configuración
         const resolvedConfig = typeof config === 'function' ? await config() : config;
         setFormConfig(resolvedConfig);
+        
+        // Inicializar opciones dinámicas para campos dependientes
+        const initialOptions: Record<string, FieldOption[]> = {};
+        resolvedConfig.fields.forEach(field => {
+          if (field.dependsOn && field.loadOptions) {
+            initialOptions[field.name] = [];
+          }
+        });
+        setDynamicOptions(initialOptions);
       } catch (error) {
         console.error('Error al cargar la configuración del formulario:', error);
       } finally {
@@ -54,11 +66,87 @@ export default function DynamicForm({
     handleSubmit,
     setValue,
     watch,
+    control,
     formState: { errors },
   } = useForm<any>({
     resolver: formConfig ? zodResolver(formConfig.schema as any) : undefined,
     defaultValues,
   });
+
+  // Establecer valores por defecto cuando el formulario se carga (solo una vez)
+  useEffect(() => {
+    if (!formConfig || initialLoadDone.current) return;
+    
+    // Establecer valores por defecto de los campos
+    formConfig.fields.forEach(field => {
+      if (field.defaultValue !== undefined) {
+        setValue(field.name, field.defaultValue, { shouldValidate: false });
+      }
+    });
+    
+    // Cargar opciones para campos dependientes si hay valores por defecto (solo una vez)
+    const loadInitialOptions = async () => {
+      for (const field of formConfig.fields) {
+        if (field.dependsOn && field.loadOptions && defaultValues[field.dependsOn]) {
+          const parentValue = defaultValues[field.dependsOn];
+          try {
+            const options = await field.loadOptions(parentValue);
+            setDynamicOptions(prev => ({
+              ...prev,
+              [field.name]: options
+            }));
+          } catch (error) {
+            console.error(`Error cargando opciones iniciales para ${field.name}:`, error);
+          }
+        }
+      }
+      initialLoadDone.current = true;
+    };
+    
+    loadInitialOptions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formConfig]); // Solo ejecutar cuando cambia formConfig
+
+  // Obtener el primer campo dependiente (en nuestro caso, Modelo que depende de Marca)
+  const dependentField = formConfig?.fields.find(f => f.dependsOn && f.loadOptions);
+  const parentFieldName = dependentField?.dependsOn;
+  
+  // Observar el campo padre usando useWatch
+  const parentValue = useWatch({
+    control,
+    name: parentFieldName || '',
+    defaultValue: '',
+  });
+
+  // Efecto para cargar opciones cuando cambia el valor del campo padre (después de la carga inicial)
+  useEffect(() => {
+    if (!formConfig || !dependentField || !parentFieldName || !initialLoadDone.current) return;
+
+    if (parentValue) {
+      // Limpiar el valor del campo dependiente cuando cambia el padre
+      const currentValue = watch(dependentField.name);
+      // Solo limpiar si el valor actual no es válido para la nueva marca
+      setValue(dependentField.name, '', { shouldValidate: false });
+      
+      // Cargar nuevas opciones
+      dependentField.loadOptions!(parentValue).then(options => {
+        setDynamicOptions(prev => ({
+          ...prev,
+          [dependentField.name]: options
+        }));
+      }).catch(error => {
+        console.error(`Error cargando opciones para ${dependentField.name}:`, error);
+      });
+    } else {
+      // Si se limpia el campo padre, limpiar el dependiente
+      setValue(dependentField.name, '', { shouldValidate: false });
+      setDynamicOptions(prev => ({
+        ...prev,
+        [dependentField.name]: []
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parentValue, initialLoadDone.current]); // Solo ejecutar cuando cambia parentValue y después de la carga inicial
 
   const handleFormSubmit = async (data: any) => {
     console.log("FORMULARIO ENVIADO", data);
@@ -106,23 +194,36 @@ export default function DynamicForm({
         );
 
       case 'select':
+        // Usar opciones dinámicas si el campo depende de otro, sino usar las opciones estáticas
+        const fieldOptions = field.dependsOn ? (dynamicOptions[name] || []) : (options || []);
+        const isDisabled = field.dependsOn && !watch(field.dependsOn);
+        const currentValue = watch(name);
+        const fieldValue = currentValue || field.defaultValue || '';
+        
         return (
           <div className="space-y-2">
             <Label htmlFor={name}>{label}{required && ' *'}</Label>
             <Select
               onValueChange={(value) => setValue(name, value)}
-              defaultValue={defaultValues[name]}
-              
+              value={fieldValue}
+              defaultValue={field.defaultValue}
+              disabled={isDisabled || field.disabled}
             >
               <SelectTrigger className={cn(error && 'border-red-500', 'w-full')}>
-                <SelectValue placeholder="Selecciona una opción" />
+                <SelectValue placeholder={isDisabled ? "Seleccione primero la marca" : "Selecciona una opción"} />
               </SelectTrigger>
               <SelectContent>
-                {options?.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                {fieldOptions.length > 0 ? (
+                  fieldOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="no-options" disabled>
+                    {isDisabled ? "Seleccione primero la marca" : "No hay opciones disponibles"}
                   </SelectItem>
-                ))}
+                )}
               </SelectContent>
             </Select>
             {error && <p className="text-sm text-red-500">{error}</p>}

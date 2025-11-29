@@ -13,6 +13,7 @@ import { obtenerVehiculo } from "@/lib/funciones/vehiculos";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { updateStatusDate, insertarCita } from "@/lib/funciones/citas";
+import { supabase } from "@/lib/supabaseClient";
 import { changeStateVehiculo } from "@/lib/funciones/vehiculos";
 import { Input } from "@/components/ui/input";
 import { DateTimePicker } from "@/components/DateTimePicker";
@@ -23,6 +24,7 @@ const statusMap = {
     1: "Programada",
     2: "Cancelada",
     3: "Realizada",
+    4: "Reservada",
 }
 export default function DatePage() {
     const { id } = useParams();
@@ -33,6 +35,7 @@ export default function DatePage() {
     const [precioVenta, setPrecioVenta] = useState<string>("");
 
     const [booking, setBooking] = useState<Citas | null>(null);
+    const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   
 
@@ -63,17 +66,10 @@ export default function DatePage() {
                     <div className="space-y-2">
                         <DateTimePicker 
                             label="Fecha y hora de la venta" 
-                            value={booking?.Fecha_Cita || new Date()} 
-                            onChange={(selectedDate: Date | undefined) => {
-                                if (selectedDate && date) {
-                                    setBooking(prev => prev ? {...prev, Fecha_Cita: new Date(selectedDate)} : {
-                                        ID: 0,
-                                        ID_Cliente: date.ID_Cliente,
-                                        ID_Automotores: date.ID_Automotores,
-                                        Fecha_Cita: new Date(selectedDate),
-                                        Estado: 1,
-                                        Descripcion: ""
-                                    });
+                            value={selectedDate || (date?.Fecha_Cita ? new Date(date.Fecha_Cita) : new Date())} 
+                            onChange={(newDate: Date | undefined) => {
+                                if (newDate) {
+                                    setSelectedDate(new Date(newDate));
                                 }
                             }} 
                         />
@@ -142,37 +138,47 @@ export default function DatePage() {
 
     const handleBookSale = async () => {
         try {
-            if (!date || !car || !precioVenta || !booking?.Fecha_Cita) {
+            // Validar que todos los campos estén completos
+            const fechaReserva = selectedDate || (date?.Fecha_Cita ? new Date(date.Fecha_Cita) : null);
+            
+            if (!date || !car || !precioVenta || !fechaReserva) {
                 toast.error("Por favor, complete todos los campos");
                 return;
             }
 
-            // 1. Cambiar el estado del vehículo a "Vendido" (estado 5)
-            await changeStateVehiculo(car.ID, 5);
+            // 1. Cambiar el estado del vehículo a "Reservado" (4)
+            await changeStateVehiculo(car.ID, 4);
 
-            // 2. Crear nueva cita con la fecha seleccionada y descripción de venta
-            const nuevaCita = {
-                ID_Cliente: date.ID_Cliente,
-                ID_Automotores: date.ID_Automotores,
-                Fecha_Cita: booking.Fecha_Cita,
-                Estado: 1, // Programada
-                Descripcion: `Venta del vehiculo a: $${precioVenta}`
-            };
-            await insertarCita(nuevaCita);
+            // 2. Actualizar la cita actual con el estado "Reservado" (4) y la nueva información
+            const descripcion = `Reserva: Venta del vehiculo a: $${precioVenta}`;
+            
+            // Actualizar la cita con el nuevo estado, fecha y descripción
+            const { data: updatedCita, error: updateError } = await supabase
+                .from("Citas")
+                .update({ 
+                    Estado: 4, // Reservado
+                    Fecha_Cita: fechaReserva.toISOString(),
+                    Descripcion: descripcion
+                })
+                .eq("ID", Number(id))
+                .select()
+                .single();
 
-            // 3. Finalizar la cita actual (estado 3)
-            await updateStatusDate(Number(id), 3);
+            if (updateError) {
+                throw new Error("Error actualizando la cita: " + updateError.message);
+            }
 
-            toast.success("Venta concretada exitosamente");
+            toast.success("Reserva realizada exitosamente");
             setBookSale(false);
             setPrecioVenta("");
-            setBooking(null);
+            setSelectedDate(null);
             
             // Recargar los datos
-            getDate();
-        } catch (error) {
-            console.error("Error al concretar la venta:", error);
-            toast.error("Error al concretar la venta");
+            await getDate();
+            await getCar(Number(car.ID));
+        } catch (error: any) {
+            console.error("Error al realizar la reserva:", error);
+            toast.error(error.message || "Error al realizar la reserva");
         }
     };
 
@@ -219,7 +225,14 @@ export default function DatePage() {
             <Card>
                 <CardHeader className="flex flex-row justify-between items-center">
                     <CardTitle>{date?.Clientes?.Nombre} {date?.Clientes?.Apellido}</CardTitle>
-                    <Badge variant={date?.Estado === 1 ? "outline" : date?.Estado === 2 ? "destructive" : "default"}>{statusMap[date?.Estado as keyof typeof statusMap]}</Badge>
+                    <Badge variant={
+                        date?.Estado === 1 ? "outline" : 
+                        date?.Estado === 2 ? "destructive" : 
+                        date?.Estado === 4 ? "secondary" : 
+                        "default"
+                    }>
+                        {statusMap[date?.Estado as keyof typeof statusMap] || "Desconocido"}
+                    </Badge>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-2 gap-2">
@@ -253,8 +266,29 @@ export default function DatePage() {
                     <Button variant="destructive" size="sm" disabled={date?.Estado === 3}><Trash className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 2)}/> Cancelar cita</Button>
                     <div className="flex flex-row gap-2">
                         <Button variant="default" size="sm" disabled={date?.Estado === 3}><Check className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 3)}/> Finalizar cita</Button>
-                        <Button variant="default" size="sm" onClick={() =>{ setBookSale(true); setMakeSale(false)}}><Edit className="h-3 w-3 mr-2" /> Realizar reserva</Button>
-                        <Button variant="default" size="sm" onClick={() => {setBookSale(false); setMakeSale(true)}}><DollarSign className="h-3 w-3 mr-2" /> Concretar venta</Button>
+                        <Button 
+                            variant="default" 
+                            size="sm" 
+                            disabled={car?.ID_Estado === 4 || car?.ID_Estado === 5 || date?.Estado === 3 || date?.Estado === 4}
+                            onClick={() => {
+                                setBookSale(true); 
+                                setMakeSale(false);
+                                // Inicializar la fecha seleccionada con la fecha de la cita actual
+                                if (date?.Fecha_Cita) {
+                                    setSelectedDate(new Date(date.Fecha_Cita));
+                                }
+                            }}
+                        >
+                            <Edit className="h-3 w-3 mr-2" /> Realizar reserva
+                        </Button>
+                        <Button 
+                            variant="default" 
+                            size="sm" 
+                            disabled={car?.ID_Estado === 5 || date?.Estado === 3}
+                            onClick={() => {setBookSale(false); setMakeSale(true)}}
+                        >
+                            <DollarSign className="h-3 w-3 mr-2" /> Concretar venta
+                        </Button>
                     </div>
                 </CardFooter>
             </Card>
