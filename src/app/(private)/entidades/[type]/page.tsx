@@ -42,6 +42,7 @@ import { toast, useSonner } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import AlvearLogo from "@/components/AlvearLogo";
 
 
 export default function ConfiguracionesPage() {
@@ -863,23 +864,124 @@ export default function ConfiguracionesPage() {
   // Los mecánicos no pueden editar vehículos
   const canEdit = type === 'vehiculos' ? (currentUser?.role !== 'MECANICO' && currentUser?.role !== 'GESTOR') : true;
 
+  // Títulos amigables para cada tipo
+  const typeTitles: Record<string, string> = {
+    colores: "Colores",
+    marca: "Marcas",
+    modelo: "Modelos",
+    proveedores: "Proveedores",
+    cliente: "Clientes",
+    vehiculos: "Vehículos",
+    usuarios: "Usuarios",
+  };
+
+  const pageTitle = typeTitles[type] || type;
+
+  // Calcular stock de vehículos (excluyendo vendidos - estado 5)
+  const stockVehiculos = type === 'vehiculos' ? data.filter((v: any) => v.ID_Estado !== 5).length : null;
+  const totalVehiculos = type === 'vehiculos' ? data.length : null;
+
+  // Títulos personalizados con "de Alvear"
+  const titlesWithAlvear: Record<string, string> = {
+    colores: "Colores de Alvear",
+    marca: "Marcas de Alvear",
+    modelo: "Modelos de Alvear",
+    proveedores: "Proveedores de Alvear",
+    cliente: "Clientes de Alvear",
+    vehiculos: "Vehículos de Alvear",
+    usuarios: "Usuarios de Alvear",
+  };
+
+  const displayTitle = titlesWithAlvear[type] || `Formulario de ${pageTitle}`;
+
   return (
-    <div className="container mx-auto p-20 max-w-7xl w-full space-y-5">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full space-y-6">
+        {/* Header de la página */}
+        <div className="flex flex-col gap-6 pb-6 border-b dark:border-gray-700 border-gray-200">
+        {/* Logo y título */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center justify-center">
+              <AlvearLogo className="scale-125" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold dark:text-white text-gray-900">{displayTitle}</h1>
+              <p className="text-sm dark:text-gray-400 text-gray-600 mt-1">
+                {canCreate 
+                  ? type === 'vehiculos' 
+                    ? "Crea y gestiona el inventario de vehículos"
+                    : `Crea y gestiona los registros de ${pageTitle.toLowerCase()}`
+                  : type === 'vehiculos'
+                    ? "Visualiza el inventario de vehículos"
+                    : `Visualiza los registros de ${pageTitle.toLowerCase()}`
+                }
+              </p>
+            </div>
+          </div>
+          {/* Información de stock solo para vehículos */}
+          {type === 'vehiculos' && stockVehiculos !== null && totalVehiculos !== null && (
+            <div className="flex items-center gap-6">
+              <div className="text-center">
+                <div className="text-2xl font-bold dark:text-white text-gray-900">{stockVehiculos}</div>
+                <div className="text-xs dark:text-gray-400 text-gray-600">En Stock</div>
+              </div>
+              <div className="h-12 w-px dark:bg-gray-700 bg-gray-300"></div>
+              <div className="text-center">
+                <div className="text-2xl font-bold dark:text-white text-gray-900">{totalVehiculos}</div>
+                <div className="text-xs dark:text-gray-400 text-gray-600">Total Vehículos</div>
+              </div>
+            </div>
+          )}
+          {/* Contador de registros para otros tipos */}
+          {type !== 'vehiculos' && data.length > 0 && (
+            <div className="text-center">
+              <div className="text-2xl font-bold dark:text-white text-gray-900">{data.length}</div>
+              <div className="text-xs dark:text-gray-400 text-gray-600">Total {pageTitle}</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Formulario de creación */}
       {
         canCreate && (
-          <Accordion type="single" collapsible>
-            <AccordionItem value="item-1">
-              <AccordionTrigger className="text-md font-bold dark:bg-gray-800 bg-gray-100 dark:text-white text-gray-900 p-3 mb-5 dark:border-gray-700 border-gray-300 dark:hover:bg-gray-700 hover:bg-gray-200">Formulario de {type}</AccordionTrigger>
-              <AccordionContent>
-                <DynamicForm config={config.form} onSubmit={handleSubmit} columns={config.formColumns}/>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+          <div className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 rounded-lg shadow-sm border">
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="item-1" className="border-0">
+                <AccordionTrigger className="px-6 py-4 hover:no-underline dark:hover:bg-gray-700/50 hover:bg-gray-50 rounded-t-lg">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg dark:bg-red-600 bg-gray-900 flex items-center justify-center">
+                      <span className="text-white font-bold text-lg">+</span>
+                    </div>
+                    <div className="text-left">
+                      <h2 className="text-lg font-semibold dark:text-white text-gray-900">
+                        Crear nuevo {type === 'colores' ? 'color' : type === 'marca' ? 'marca' : type === 'modelo' ? 'modelo' : type === 'proveedores' ? 'proveedor' : type === 'cliente' ? 'cliente' : type === 'vehiculos' ? 'vehículo' : 'usuario'}
+                      </h2>
+                      <p className="text-xs dark:text-gray-400 text-gray-600">
+                        Completa el formulario para agregar un nuevo registro
+                      </p>
+                    </div>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-6 pb-6 pt-4">
+                  <div className="dark:bg-gray-700/30 bg-gray-50 rounded-lg p-6 border dark:border-gray-600 border-gray-200">
+                    <DynamicForm 
+                      config={config.form} 
+                      onSubmit={handleSubmit} 
+                      columns={config.formColumns}
+                    />
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </div>
         )
       }
       
-      {
-        config.columns && data.length > 0 && (
+      {/* Tabla de datos */}
+      <div className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 rounded-lg shadow-sm border overflow-hidden">
+        {config.columns && data.length > 0 ? (
           <DataTable 
             columns={
               type === 'usuarios' 
@@ -901,8 +1003,20 @@ export default function ConfiguracionesPage() {
             data={data} 
             searchKey={config.searchKey}
           />
-        )
-      }
+        ) : (
+          <div className="p-12 text-center">
+            <div className="dark:text-gray-400 text-gray-500">
+              <p className="text-lg font-medium mb-2">No hay registros disponibles</p>
+              <p className="text-sm">
+                {canCreate 
+                  ? `Comienza creando tu primer ${type === 'colores' ? 'color' : type === 'marca' ? 'marca' : type === 'modelo' ? 'modelo' : type === 'proveedores' ? 'proveedor' : type === 'cliente' ? 'cliente' : type === 'vehiculos' ? 'vehículo' : 'usuario'}`
+                  : "No hay datos para mostrar en este momento"
+                }
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Diálogo de edición para vehículos */}
       {type === 'vehiculos' && (
@@ -959,22 +1073,28 @@ export default function ConfiguracionesPage() {
             setEditFormConfig(null);
           }
         }}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Editar Color</DialogTitle>
+          <DialogContent className="max-w-lg dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+            <DialogHeader className="pb-4 border-b dark:border-gray-700 border-gray-200">
+              <DialogTitle className="text-2xl font-bold dark:text-white text-gray-900">Editar Color</DialogTitle>
+              <p className="text-sm dark:text-gray-400 text-gray-600 mt-1">Modifica los datos del color seleccionado</p>
             </DialogHeader>
-            {editFormValues && editFormConfig ? (
-              <DynamicForm 
-                config={editFormConfig}
-                onSubmit={handleEditColorSubmit} 
-                columns={config?.formColumns || 1}
-                defaultValues={editFormValues}
-              />
-            ) : (
-              <div className="p-4">
-                <p className="dark:text-gray-300 text-gray-600">Cargando datos del color...</p>
-              </div>
-            )}
+            <div className="pt-4">
+              {editFormValues && editFormConfig ? (
+                <div className="dark:bg-gray-700/30 bg-gray-50 rounded-lg p-4 border dark:border-gray-600 border-gray-200">
+                  <DynamicForm 
+                    config={editFormConfig}
+                    onSubmit={handleEditColorSubmit} 
+                    columns={config?.formColumns || 1}
+                    defaultValues={editFormValues}
+                  />
+                </div>
+              ) : (
+                <div className="p-8 text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                  <p className="dark:text-gray-300 text-gray-600">Cargando datos del color...</p>
+                </div>
+              )}
+            </div>
           </DialogContent>
         </Dialog>
       )}
@@ -989,22 +1109,28 @@ export default function ConfiguracionesPage() {
             setEditFormConfig(null);
           }
         }}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Editar Marca</DialogTitle>
+          <DialogContent className="max-w-lg dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+            <DialogHeader className="pb-4 border-b dark:border-gray-700 border-gray-200">
+              <DialogTitle className="text-2xl font-bold dark:text-white text-gray-900">Editar Marca</DialogTitle>
+              <p className="text-sm dark:text-gray-400 text-gray-600 mt-1">Modifica los datos de la marca seleccionada</p>
             </DialogHeader>
-            {editFormValues && editFormConfig ? (
-              <DynamicForm 
-                config={editFormConfig}
-                onSubmit={handleEditBrandSubmit} 
-                columns={config?.formColumns || 1}
-                defaultValues={editFormValues}
-              />
-            ) : (
-              <div className="p-4">
-                <p className="dark:text-gray-300 text-gray-600">Cargando datos de la marca...</p>
-              </div>
-            )}
+            <div className="pt-4">
+              {editFormValues && editFormConfig ? (
+                <div className="dark:bg-gray-700/30 bg-gray-50 rounded-lg p-4 border dark:border-gray-600 border-gray-200">
+                  <DynamicForm 
+                    config={editFormConfig}
+                    onSubmit={handleEditBrandSubmit} 
+                    columns={config?.formColumns || 1}
+                    defaultValues={editFormValues}
+                  />
+                </div>
+              ) : (
+                <div className="p-8 text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                  <p className="dark:text-gray-300 text-gray-600">Cargando datos de la marca...</p>
+                </div>
+              )}
+            </div>
           </DialogContent>
         </Dialog>
       )}
@@ -1230,6 +1356,7 @@ export default function ConfiguracionesPage() {
           </DialogContent>
         </Dialog>
       )}
+      </div>
     </div>
   );
 }

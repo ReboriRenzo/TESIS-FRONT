@@ -20,9 +20,9 @@ export const columns = (
         header: "Nombre",
         cell: ({ row }) => {
             const provider = row.original;
-            return <div className="flex items-center space-x-1">
-                <User className="h-3 w-3 mr-2" />
-                {provider.Nombre}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <User className="h-5 w-5 mr-2" />
+                <span className="text-center">{provider.Nombre}</span>
             </div>;
         },
     },
@@ -31,9 +31,9 @@ export const columns = (
         header: "Teléfono",
         cell: ({ row }) => {
             const provider = row.original;
-            return <div className="flex items-center space-x-1">
-                <Phone className="h-3 w-3 mr-2" />
-                {provider.Telefono}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <Phone className="h-5 w-5 mr-2" />
+                <span className="text-center">{provider.Telefono}</span>
             </div>;
         },
     },
@@ -42,9 +42,9 @@ export const columns = (
         header: "Dirección",
         cell: ({ row }) => {
             const provider = row.original;
-            return <div className="flex items-center space-x-1">
-                <MapPin className="h-3 w-3 mr-2" />
-                {provider.Direccion}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <MapPin className="h-5 w-5 mr-2" />
+                <span className="text-center">{provider.Direccion}</span>
             </div>;
         },
     },
@@ -53,9 +53,9 @@ export const columns = (
         header: "Email",
         cell: ({ row }) => {
             const provider = row.original;
-            return <div className="flex items-center space-x-1">
-                <Mail className="h-3 w-3 mr-2" />
-                {provider.Email}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <Mail className="h-5 w-5 mr-2" />
+                <span className="text-center">{provider.Email}</span>
             </div>;
         },
     },
@@ -69,7 +69,7 @@ export const columns = (
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
                             <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
+                            <MoreHorizontal className="h-5 w-5" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -78,7 +78,7 @@ export const columns = (
                                 onClick={() => onEdit(provider)}
                                 className="flex items-center cursor-pointer"
                             >
-                                <Pencil className="h-4 w-4 mr-2" />
+                                <Pencil className="h-5 w-5 mr-2" />
                                 Editar
                             </DropdownMenuItem>
                         )}
@@ -87,7 +87,7 @@ export const columns = (
                                 onClick={() => onDelete(provider)}
                                 className="flex items-center cursor-pointer text-destructive focus:text-destructive"
                             >
-                                <Trash2 className="h-4 w-4 mr-2" />
+                                <Trash2 className="h-5 w-5 mr-2" />
                                 Eliminar
                             </DropdownMenuItem>
                         )}

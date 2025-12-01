@@ -8,6 +8,7 @@ import GestorDB from "@/components/dashboard/GestorDB";
 import VentasDB from "@/components/dashboard/VentasDB";
 import MecanicoDB from "@/components/dashboard/MecanicoDB";
 import GestorLegalDB from "@/components/dashboard/GestorLegalDB";
+import AlvearLogo from "@/components/AlvearLogo";
 export default function HomePage() {
   const { user } = useAuth();
   
@@ -49,7 +50,24 @@ export default function HomePage() {
   }
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Header con Logo y Bienvenida */}
+      <div className="flex flex-col items-center justify-center mb-8 pb-8 border-b dark:border-gray-700 border-gray-200">
+        <div className="flex flex-col items-center gap-4">
+          <div className="flex items-center justify-center">
+            <AlvearLogo className="scale-150" />
+          </div>
+          <div className="text-center">
+            <h1 className="text-4xl md:text-5xl font-bold dark:text-white text-gray-900 mb-2">
+              Alvear Automotores
+            </h1>
+            <p className="text-lg dark:text-gray-400 text-gray-600">
+              Sistema de Gestión Vehicular
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Dashboard para ADMIN (Gestor completo) */}
       {isAdmin && (
         <GestorDB />
@@ -72,16 +90,16 @@ export default function HomePage() {
       
       {/* Mensaje si no tiene permisos para ningún dashboard */}
       {!isAdmin && !isGestorLegal && !isVentas && !isMecanico && (
-        <Card>
+        <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
           <CardHeader>
-            <CardTitle>Acceso no autorizado</CardTitle>
+            <CardTitle className="dark:text-white text-gray-900">Acceso no autorizado</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">
+            <p className="dark:text-gray-300 text-gray-600">
               No tienes permisos para acceder a ningún dashboard. 
               Contacta al administrador para obtener los permisos necesarios.
             </p>
-            <p className="text-sm text-muted-foreground mt-2">
+            <p className="text-sm dark:text-gray-400 text-gray-500 mt-2">
               Rol actual: {userRole || "No definido"}
             </p>
           </CardContent>

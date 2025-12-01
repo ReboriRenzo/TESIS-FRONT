@@ -11,7 +11,8 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useRoleValidation } from "@/hooks/useRoleValidation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, BarChart3 } from "lucide-react";
+import AlvearLogo from "@/components/AlvearLogo";
 
 export default function InformesPage() {
   const { userRole, loading: roleLoading } = useRoleValidation({ authorizedRoles: ["ADMIN"] });
@@ -29,7 +30,7 @@ export default function InformesPage() {
           obtenerTodosLosVehiculos(),
           obtenerTodosLosEstados(),
           // Obtener todas las ventas para tener las fechas reales
-          supabase.from("Ventas").select("ID_Automotores, Fecha").then(({ data, error }) => {
+          supabase.from("Ventas").select("ID_Automotores, Fecha").order("Fecha", { ascending: false }).then(({ data, error }) => {
             if (error) {
               console.error("Error obteniendo ventas:", error);
               return [];
@@ -54,6 +55,21 @@ export default function InformesPage() {
     return () => clearInterval(interval);
   }, []);
 
+  // Función para obtener el color hexadecimal según el estado
+  const getEstadoColor = (nombreEstado: string): string => {
+    const estadoColorMap: Record<string, string> = {
+      "Apartado Legal": "#d97706",      // amber-600
+      "Apartado Tecnico": "#0891b2",     // cyan-600
+      "Venta": "#65a30d",                // lime-600
+      "En venta": "#65a30d",             // lime-600 (alternativo)
+      "Reservado": "#4f46e5",            // indigo-600
+      "Vendido": "#e11d48",              // rose-600
+      "Iniciado": "#6b7280",             // gray-500 (muted-foreground)
+    };
+    
+    return estadoColorMap[nombreEstado] || "#6b7280"; // Default gris
+  };
+
   // Gráfico 1: Cantidad de autos por estado (excluyendo vendidos - estado 5)
   const datosPorEstado = () => {
     const estadoCounts: Record<number, number> = {};
@@ -69,7 +85,8 @@ export default function InformesPage() {
       .filter(estado => estadoCounts[Number(estado.ID)] !== undefined)
       .map(estado => ({
         estado: estado.Nombre,
-        cantidad: estadoCounts[Number(estado.ID)] || 0
+        cantidad: estadoCounts[Number(estado.ID)] || 0,
+        color: getEstadoColor(estado.Nombre) // Agregar el color al objeto
       }))
       .sort((a, b) => b.cantidad - a.cantidad);
   };
@@ -80,20 +97,35 @@ export default function InformesPage() {
     const ventasMap = new Map<number, Date>();
     ventas.forEach(venta => {
       if (venta.Fecha) {
-        ventasMap.set(venta.ID_Automotores, new Date(venta.Fecha));
+        // Parsear la fecha - JavaScript automáticamente convierte UTC a hora local
+        const fechaVenta = new Date(venta.Fecha);
+        // Verificar que la fecha es válida
+        if (!isNaN(fechaVenta.getTime())) {
+          // Usar los métodos locales para obtener el año, mes y día según la zona horaria del usuario
+          // Esto asegura que si la venta fue en diciembre local, se muestre como diciembre
+          const año = fechaVenta.getFullYear();
+          const mes = fechaVenta.getMonth();
+          const dia = fechaVenta.getDate();
+          // Crear una nueva fecha local con estos componentes
+          const fechaLocal = new Date(año, mes, dia);
+          ventasMap.set(venta.ID_Automotores, fechaLocal);
+        }
       }
     });
 
-    // Agrupar por mes usando la fecha real de venta
+    // Agrupar por mes usando SOLO la fecha real de venta de la tabla Ventas
     const meses: Record<string, number> = {};
     
     vehiculos
       .filter(v => v.ID_Estado === 5) // Solo vendidos
       .forEach(vehiculo => {
-        // Usar fecha de venta si existe, sino usar Fecha_De_Ingreso como fallback
-        const fechaVenta = ventasMap.get(vehiculo.ID) || new Date(vehiculo.Fecha_De_Ingreso);
-        const mesAno = format(fechaVenta, "MMM yyyy", { locale: es });
-        meses[mesAno] = (meses[mesAno] || 0) + 1;
+        // SOLO usar fecha de venta de la tabla Ventas, no usar fallback
+        const fechaVenta = ventasMap.get(vehiculo.ID);
+        if (fechaVenta) {
+          // Usar directamente la fecha local que ya creamos
+          const mesAno = format(fechaVenta, "MMM yyyy", { locale: es });
+          meses[mesAno] = (meses[mesAno] || 0) + 1;
+        }
       });
 
     // Ordenar por fecha - parsear el mes correctamente
@@ -115,6 +147,114 @@ export default function InformesPage() {
       })
       .sort((a, b) => a.fechaOrden.getTime() - b.fechaOrden.getTime())
       .map(({ fechaOrden, ...rest }) => rest); // Remover fechaOrden del resultado final
+  };
+
+  // Función para convertir hex a RGB
+  const hexToRgb = (hex: string): [number, number, number] => {
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result
+      ? [
+          parseInt(result[1], 16),
+          parseInt(result[2], 16),
+          parseInt(result[3], 16)
+        ]
+      : [0, 0, 0];
+  };
+
+  // Función para convertir HSL a RGB
+  const hslToRgb = (hsl: string): [number, number, number] => {
+    const match = hsl.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
+    if (!match) return [0, 0, 0];
+    
+    const h = parseInt(match[1]) / 360;
+    const s = parseInt(match[2]) / 100;
+    const l = parseInt(match[3]) / 100;
+    
+    let r, g, b;
+    if (s === 0) {
+      r = g = b = l;
+    } else {
+      const hue2rgb = (p: number, q: number, t: number) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  };
+
+  // Función para convertir cualquier color a RGB
+  const colorToRgb = (color: string): [number, number, number] => {
+    if (color.startsWith('#')) {
+      return hexToRgb(color);
+    } else if (color.startsWith('hsl')) {
+      return hslToRgb(color);
+    }
+    return [0, 0, 0];
+  };
+
+  // Función para calcular la distancia entre dos colores
+  const colorDistance = (color1: string, color2: string): number => {
+    const rgb1 = colorToRgb(color1);
+    const rgb2 = colorToRgb(color2);
+    const [r1, g1, b1] = rgb1;
+    const [r2, g2, b2] = rgb2;
+    return Math.sqrt(
+      Math.pow(r2 - r1, 2) + Math.pow(g2 - g1, 2) + Math.pow(b2 - b1, 2)
+    );
+  };
+
+  // Función para reordenar colores para evitar colores similares adyacentes
+  const optimizeColorOrder = (colors: string[]): string[] => {
+    if (colors.length <= 2) return colors;
+    
+    const optimized: string[] = [colors[0]];
+    const used = new Set([0]);
+    
+    let currentColor = colors[0];
+    
+    while (optimized.length < colors.length) {
+      let maxDistance = -1;
+      let bestIndex = -1;
+      
+      for (let i = 0; i < colors.length; i++) {
+        if (used.has(i)) continue;
+        
+        const distance = colorDistance(currentColor, colors[i]);
+        if (distance > maxDistance) {
+          maxDistance = distance;
+          bestIndex = i;
+        }
+      }
+      
+      if (bestIndex !== -1) {
+        optimized.push(colors[bestIndex]);
+        used.add(bestIndex);
+        currentColor = colors[bestIndex];
+      } else {
+        // Si no encontramos uno, tomar el siguiente disponible
+        for (let i = 0; i < colors.length; i++) {
+          if (!used.has(i)) {
+            optimized.push(colors[i]);
+            used.add(i);
+            currentColor = colors[i];
+            break;
+          }
+        }
+      }
+    }
+    
+    return optimized;
   };
 
   // Gráfico 3: Cantidad de autos por marca
@@ -163,12 +303,28 @@ export default function InformesPage() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold dark:text-white text-gray-900">Informes</h1>
-        <p className="dark:text-gray-300 text-gray-600 mt-2">
-          Visualización de datos y estadísticas del sistema
-        </p>
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full space-y-6">
+        {/* Encabezado con Logo y Título */}
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-6 border-b dark:border-gray-700 border-gray-200">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center justify-center">
+            <AlvearLogo className="scale-125" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold dark:text-white text-gray-900 flex items-center gap-2">
+              <BarChart3 className="h-8 w-8" />
+              Informes
+            </h1>
+            <p className="dark:text-gray-300 text-gray-600 mt-2">
+              Visualización de datos y estadísticas del sistema
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-sm dark:text-gray-400 text-gray-500">
+          <span className="font-medium">Total de vehículos:</span>
+          <span className="text-lg font-bold dark:text-white text-gray-900">{vehiculos.length}</span>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
@@ -215,18 +371,8 @@ export default function InformesPage() {
                   radius={[8, 8, 0, 0]}
                 >
                   {datosPorEstado().map((entry, index) => {
-                    const colors = [
-                      "#4a90e2", // Azul medio
-                      "#e74c3c", // Rojo medio
-                      "#f39c12", // Amarillo/Naranja medio
-                      "#27ae60", // Verde medio
-                      "#9b59b6", // Púrpura medio
-                      "#3498db", // Azul cielo medio
-                      "#e67e22", // Naranja medio
-                      "#16a085", // Verde agua medio
-                    ];
                     return (
-                      <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
+                      <Cell key={`cell-${index}`} fill={entry.color || "#6b7280"} />
                     );
                   })}
                 </Bar>
@@ -316,28 +462,46 @@ export default function InformesPage() {
                   animationDuration={300}
                   innerRadius={40}
                 >
-                  {datosPorMarca().map((entry, index) => {
-                    const colors = [
-                      "#4a90e2", // Azul medio
-                      "#e74c3c", // Rojo medio
-                      "#f39c12", // Amarillo/Naranja medio
-                      "#27ae60", // Verde medio
-                      "#9b59b6", // Púrpura medio
-                      "#3498db", // Azul cielo medio
-                      "#e67e22", // Naranja medio
-                      "#16a085", // Verde agua medio
-                      "#c0392b", // Rojo oscuro medio
-                      "#8e44ad", // Púrpura oscuro medio
-                    ];
-                    return (
+                  {(() => {
+                    const data = datosPorMarca();
+                    const numMarcas = data.length;
+                    
+                    // Generar colores únicos y bien diferenciados usando HSL
+                    // Distribuimos los colores uniformemente en el círculo cromático
+                    const generateUniqueColors = (count: number): string[] => {
+                      const colors: string[] = [];
+                      const hueStep = 360 / count;
+                      
+                      // Variar saturación y luminosidad para más variedad
+                      const saturations = [70, 80, 90];
+                      const lightnesses = [50, 55, 60];
+                      
+                      for (let i = 0; i < count; i++) {
+                        const hue = (i * hueStep) % 360;
+                        const saturation = saturations[i % saturations.length];
+                        const lightness = lightnesses[Math.floor(i / 3) % lightnesses.length];
+                        const hslColor = `hsl(${Math.round(hue)}, ${saturation}%, ${lightness}%)`;
+                        colors.push(hslColor);
+                      }
+                      
+                      return colors;
+                    };
+                    
+                    // Generar colores únicos
+                    const uniqueColors = generateUniqueColors(numMarcas);
+                    
+                    // Optimizar el orden de los colores para evitar similares adyacentes
+                    const optimizedColors = optimizeColorOrder(uniqueColors);
+                    
+                    return data.map((entry, index) => (
                       <Cell 
                         key={`cell-${index}`} 
-                        fill={colors[index % colors.length]}
+                        fill={optimizedColors[index]}
                         stroke="hsl(var(--background))"
                         strokeWidth={2}
                       />
-                    );
-                  })}
+                    ));
+                  })()}
                 </Pie>
                 <Tooltip 
                   contentStyle={{
@@ -359,6 +523,7 @@ export default function InformesPage() {
             </ResponsiveContainer>
           </CardContent>
         </Card>
+      </div>
       </div>
     </div>
   );

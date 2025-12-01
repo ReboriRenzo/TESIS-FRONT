@@ -26,9 +26,9 @@ export const columns = (
         cell: ({ row }) => {
             const user = row.original;
             return (
-                <div className="flex items-center space-x-1">
-                    <User className="h-3 w-3 mr-2" />
-                    {user.Nombre || user.display_name || user.name}
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <User className="h-5 w-5 mr-2" />
+                    <span className="text-center">{user.Nombre || user.display_name || user.name}</span>
                 </div>
             );
         },
@@ -39,14 +39,14 @@ export const columns = (
         cell: ({ row }) => {
             const user = row.original;
             return user.Email || user.email ? (
-                <div className="flex items-center space-x-1">
-                    <Mail className="h-3 w-3 mr-2" />
-                    <span className="truncate max-w-[200px]">
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Mail className="h-5 w-5 mr-2" />
+                    <span className="truncate max-w-[200px] text-center">
                         {user.Email || user.email}
                     </span>
                 </div>
             ) : (
-                <span className="text-muted-foreground">Sin email</span>
+                <span className="text-muted-foreground text-base flex justify-center">Sin email</span>
             );
         },
     },
@@ -83,15 +83,15 @@ export const columns = (
                     const roleUpper = role.toUpperCase();
                     switch (roleUpper) {
                         case 'ADMIN':
-                            return 'bg-red-200 text-red-800 hover:bg-red-300 border-red-300'; // Rojo suave
+                            return 'bg-red-200 text-red-800 hover:bg-red-300 border-red-300 dark:bg-red-600 dark:text-white dark:hover:bg-red-700 dark:border-red-500'; // Rojo suave en claro, rojo intenso en oscuro
                         case 'VENTAS':
-                            return 'bg-blue-200 text-blue-800 hover:bg-blue-300 border-blue-300'; // Azul suave
+                            return 'bg-blue-200 text-blue-800 hover:bg-blue-300 border-blue-300 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-700 dark:border-blue-500'; // Azul suave en claro, azul intenso en oscuro
                         case 'MECANICO':
-                            return 'bg-orange-200 text-orange-800 hover:bg-orange-300 border-orange-300'; // Naranja suave
+                            return 'bg-orange-200 text-orange-800 hover:bg-orange-300 border-orange-300 dark:bg-orange-600 dark:text-white dark:hover:bg-orange-700 dark:border-orange-500'; // Naranja suave en claro, naranja intenso en oscuro
                         case 'GESTOR':
-                            return 'bg-green-200 text-green-800 hover:bg-green-300 border-green-300'; // Verde suave
+                            return 'bg-green-200 text-green-800 hover:bg-green-300 border-green-300 dark:bg-green-600 dark:text-white dark:hover:bg-green-700 dark:border-green-500'; // Verde suave en claro, verde intenso en oscuro
                         case 'RRHH':
-                            return 'bg-purple-200 text-purple-800 hover:bg-purple-300 border-purple-300'; // Púrpura suave
+                            return 'bg-purple-200 text-purple-800 hover:bg-purple-300 border-purple-300 dark:bg-purple-600 dark:text-white dark:hover:bg-purple-700 dark:border-purple-500'; // Púrpura suave en claro, púrpura intenso en oscuro
                         default:
                             return '';
                     }
@@ -118,7 +118,7 @@ export const columns = (
                     variant={getRoleVariant(role)} 
                     className={getRoleClassName(role)}
                 >
-                    <Shield className="h-3 w-3 mr-1" />
+                    <Shield className="h-5 w-5 mr-1" />
                     {getRoleLabel(role)}
                 </Badge>
             ) : (
@@ -138,7 +138,7 @@ export const columns = (
                     variant={isActive ? "default" : "secondary"}
                     className={isActive ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}
                 >
-                    <UserCheck className="h-3 w-3 mr-1" />
+                    <UserCheck className="h-5 w-5 mr-1" />
                     {isActive ? "Activo" : "Inactivo"}
                 </Badge>
             );
@@ -152,16 +152,16 @@ export const columns = (
             const fecha = user.Fecha_Creacion || user.created_at || user.fecha_creacion;
             
             return fecha ? (
-                <div className="flex items-center space-x-1">
-                    <Calendar className="h-3 w-3 mr-2" />
-                    {new Date(fecha).toLocaleDateString('es-ES', { 
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Calendar className="h-5 w-5 mr-2" />
+                    <span className="text-center">{new Date(fecha).toLocaleDateString('es-ES', { 
                         day: '2-digit', 
                         month: '2-digit', 
                         year: 'numeric' 
-                    })}
+                    })}</span>
                 </div>
             ) : (
-                <span className="text-muted-foreground">Sin fecha</span>
+                <span className="text-muted-foreground text-base flex justify-center">Sin fecha</span>
             );
         },
     },
@@ -173,16 +173,16 @@ export const columns = (
             const ultimoAcceso = user.Ultimo_Acceso || user.last_sign_in_at || user.ultimo_acceso;
             
             return ultimoAcceso ? (
-                <div className="flex items-center space-x-1">
-                    <Calendar className="h-3 w-3 mr-2" />
-                    {new Date(ultimoAcceso).toLocaleDateString('es-ES', { 
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Calendar className="h-5 w-5 mr-2" />
+                    <span className="text-center">{new Date(ultimoAcceso).toLocaleDateString('es-ES', { 
                         day: '2-digit', 
                         month: '2-digit', 
                         year: 'numeric' 
-                    })}
+                    })}</span>
                 </div>
             ) : (
-                <span className="text-muted-foreground">Nunca</span>
+                <span className="text-muted-foreground text-base flex justify-center">Nunca</span>
             );
         },
     },
@@ -218,13 +218,13 @@ export const columns = (
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
                             <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
+                            <MoreHorizontal className="h-5 w-5" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link href={`/profile/${user.ID || user.id}`} className="flex items-center">
-                                <Eye className="h-4 w-4 mr-2" />
+                                <Eye className="h-5 w-5 mr-2" />
                                 Ver usuario
                             </Link>
                         </DropdownMenuItem>
@@ -233,7 +233,7 @@ export const columns = (
                                 onClick={() => onEdit(user)}
                                 className="flex items-center cursor-pointer"
                             >
-                                <Pencil className="h-4 w-4 mr-2" />
+                                <Pencil className="h-5 w-5 mr-2" />
                                 Editar
                             </DropdownMenuItem>
                         )}
@@ -241,7 +241,7 @@ export const columns = (
                             onClick={handleToggleActive}
                             className="flex items-center"
                         >
-                            <Power className="h-4 w-4 mr-2" />
+                            <Power className="h-5 w-5 mr-2" />
                             {isActive ? "Desactivar" : "Activar"}
                         </DropdownMenuItem>
                         

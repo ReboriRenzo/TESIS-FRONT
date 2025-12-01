@@ -26,7 +26,7 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
         header: "ID",
         cell: ({ row }) => {
             const cita = row.original;
-            return <div className="font-medium">
+            return <div className="font-medium text-base text-center">
                 {cita.ID}
             </div>;
         },
@@ -36,8 +36,8 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
         header: "Vehículo",
         cell: ({ row }) => {
             const cita = row.original;
-            return <div className="flex items-center space-x-1">
-                {cita.Automotores?.Patente || 'Sin patente'}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <span className="text-center">{cita.Automotores?.Patente || 'Sin patente'}</span>
             </div>;
         },
     },
@@ -46,8 +46,8 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
         header: "Cliente",
         cell: ({ row }) => {
             const cita = row.original;
-            return <div className="flex items-center space-x-1">
-                {cita.Clientes?.Nombre || 'Sin nombre'} {cita.Clientes?.Apellido || 'Sin apellido'}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <span className="text-center">{cita.Clientes?.Nombre || 'Sin nombre'} {cita.Clientes?.Apellido || 'Sin apellido'}</span>
             </div>;
         },
     },
@@ -57,14 +57,14 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
         cell: ({ row }) => {
             const cita = row.original;
             const fecha = new Date(cita.Fecha_Cita);
-            return <div className="flex items-center space-x-1">
-                {fecha.toLocaleDateString('es-ES', {
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <span className="text-center">{fecha.toLocaleDateString('es-ES', {
                     year: 'numeric',
                     month: '2-digit',
                     day: '2-digit',
                     hour: '2-digit',
                     minute: '2-digit'
-                })}
+                })}</span>
             </div>;
         },
     },
@@ -73,8 +73,8 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
         header: "Motivo",
         cell: ({ row }) => {
             const cita = row.original;
-            return <div className="flex items-center space-x-1">
-                {cita.Descripcion || 'Sin descripción'}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <span className="text-center">{cita.Descripcion || 'Sin descripción'}</span>
             </div>;
         },
     },
@@ -84,7 +84,7 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
         cell: ({ row }) => {
             const cita = row.original;
             const estado = cita.Estado;
-            return <div className="flex items-center space-x-1">
+            return <div className="flex items-center justify-center space-x-1 text-base">
                 {estado === 1 ? <Badge variant="outline">Programada</Badge> : 
                 estado === 2 ? <Badge variant="destructive">Cancelada</Badge> :
                 estado === 4 ? <Badge variant="secondary">Reservada</Badge> :
@@ -101,13 +101,13 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
                             <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
+                            <MoreHorizontal className="h-5 w-5" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link href={`/dates/${date.ID}`} className="flex items-center">
-                                <Eye className="h-4 w-4" />
+                                <Eye className="h-5 w-5" />
                                 Ver cita
                             </Link>
                         </DropdownMenuItem>
@@ -120,7 +120,7 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
                                     console.error("Error actualizando estado:", error);
                                 }
                             }}>
-                                <Pencil className="h-4 w-4 mr-2" />
+                                <Pencil className="h-5 w-5 mr-2" />
                                 Marcar como realizada
                             </DropdownMenuItem>
                         )}
@@ -134,7 +134,7 @@ export const columns = (onRefresh?: () => void, canManage?: boolean): ColumnDef<
                                     console.error("Error actualizando estado:", error);
                                 }
                             }}>
-                                <Trash className="h-4 w-4 mr-2" />
+                                <Trash className="h-5 w-5 mr-2" />
                                 Cancelar cita
                             </DropdownMenuItem>
                         )}

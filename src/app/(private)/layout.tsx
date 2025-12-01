@@ -33,7 +33,7 @@ export default function PrivateLayout({ children }: { children: React.ReactNode 
   return (
     <div className="min-h-screen dark:bg-gray-900 bg-gray-50">
       <Navbar />
-      <main className="container mx-auto px-4 py-6 dark:bg-gray-900 bg-gray-50">
+      <main className="w-full dark:bg-gray-900 bg-gray-50">
         {children}
       </main>
       <Toaster />
