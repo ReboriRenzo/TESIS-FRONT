@@ -397,18 +397,18 @@ export default function CarPage() {
     }
 ]
 
-  if (!car) return <div className="flex items-center justify-center min-h-screen">Cargando...</div>;
+  if (!car) return <div className="flex items-center justify-center min-h-screen dark:text-gray-300 text-gray-600">Cargando...</div>;
   return (
     <div className="container mx-auto max-w-7xl px-4 py-6">
       <div className="flex flex-col gap-4">
-        <Card>
+        <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
         <CardHeader className="justify-baseline items-center gap-2 flex flex-row">
-            <CardTitle>Vehículo {car.Patente} - {car.Aut_Modelo.Aut_Marca.Nombre} {car.Aut_Modelo.Nombre}</CardTitle>
+            <CardTitle className="dark:text-white text-gray-900">Vehículo {car.Patente} - {car.Aut_Modelo.Aut_Marca.Nombre} {car.Aut_Modelo.Nombre}</CardTitle>
             <StatusBadge status={car.ID_Estado} label={car.Aut_Estado?.Nombre} />
         </CardHeader>
           <CardContent className={`grid gap-4 ${(isMecanico || isGestor) ? 'grid-cols-1 max-w-3xl mx-auto' : 'grid-cols-1 md:grid-cols-2'}`}>
-              <div className="space-y-2 bg-slate-100 p-4 rounded-3xl">
-                  <h1 className="text-2xl font-bold">Información del vehículo</h1>
+              <div className="space-y-2 dark:bg-gray-700 bg-gray-100 p-4 rounded-3xl">
+                  <h1 className="text-2xl font-bold dark:text-white text-gray-900">Información del vehículo</h1>
                   <CarItem label="Vehículo" value={car.Patente} icon={<Car className="h-3 w-3 mr-2" />} />
                   <CarItem label="Color" value={car.Aut_Color.Nombre} icon={<Palette className="h-3 w-3 mr-2" />} />
                   <CarItem label="Modelo" value={car.Aut_Modelo.Nombre} icon={<Building2 className="h-3 w-3 mr-2" />} />
@@ -421,8 +421,8 @@ export default function CarPage() {
 
               {/* Mostrar evaluaciones legales para gestores y otros roles (ocultar para mecánicos) */}
               {!isMecanico && (
-              <div className="space-y-2  p-4 rounded-xl">
-                  <h1 className="text-2xl font-bold">Evaluaciones legales</h1>
+              <div className="space-y-2 p-4 rounded-xl">
+                  <h1 className="text-2xl font-bold dark:text-white text-gray-900">Evaluaciones legales</h1>
                   {/* Botón para iniciar evaluación legal (solo para gestores, cuando el vehículo está en estado INICIADO) */}
                   {isGestor && car.ID_Estado === 6 && (
                     <Button 
@@ -443,10 +443,10 @@ export default function CarPage() {
                       return (
                         <>
                           <div className="flex items-center justify-between text-sm">
-                            <Label className="text-muted-foreground">
+                            <Label className="dark:text-gray-300 text-gray-600">
                               Informes completados {completed}/{total}
                             </Label>
-                            <span className="font-medium text-primary">
+                            <span className="font-medium dark:text-red-600 text-gray-900">
                               {percentage}%
                             </span>
                           </div>
@@ -455,7 +455,7 @@ export default function CarPage() {
                       );
                     })()}
                   </div>
-                  <ScrollArea className="h-[200px] mt-5">
+                  <div className="mt-5 space-y-2">
                       {
                           assessmentsMap.map(assessment => (
                               <div key={assessment.key} className="mb-2 ">
@@ -474,7 +474,7 @@ export default function CarPage() {
                               </div>
                           ))
                       }
-                  </ScrollArea>
+                  </div>
                   {/* Botón para iniciar evaluación legal (solo para gestores, vehículos en estado INICIADO) */}
                   {isGestor && car.ID_Estado === 6 && (
                     <Button 
@@ -508,8 +508,8 @@ export default function CarPage() {
           {!isGestor && (
           <CardContent>
           <div className={`grid gap-4 ${isMecanico ? 'grid-cols-1 max-w-4xl mx-auto' : 'grid-cols-1 md:grid-cols-2'}`}>
-            <div className="space-y-2  p-4 rounded-xl">
-                    <h1 className="text-2xl font-bold">Evaluaciones técnicas</h1>
+            <div className="space-y-2 p-4 rounded-xl">
+                    <h1 className="text-2xl font-bold dark:text-white text-gray-900">Evaluaciones técnicas</h1>
                     <div className="flex flex-col gap-2">
                       {
                         tecAssessments.map(tecAssessment => (
@@ -546,10 +546,10 @@ export default function CarPage() {
           {/* Ocultar citas para mecánicos y gestores */}
           {!isMecanico && !isGestor && (
           <CardContent>
-            <div className="space-y-2  p-4 rounded-xl">
+            <div className="space-y-2 p-4 rounded-xl">
               
               <div className="flex flex-row gap-2 justify-start items-center">
-                <h1 className="text-2xl font-bold">Citas</h1>
+                <h1 className="text-2xl font-bold dark:text-white text-gray-900">Citas</h1>
                 <Button 
                   variant="default" 
                   size="icon" 
@@ -577,7 +577,7 @@ export default function CarPage() {
                     </ScrollArea>
                   ) : (
                     <div className="flex flex-col gap-2">
-                      <p className="text-muted-foreground">No hay citas para este vehículo</p>
+                      <p className="dark:text-gray-300 text-gray-600">No hay citas para este vehículo</p>
                     </div>
                   )
                 }

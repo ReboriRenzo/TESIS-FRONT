@@ -4,6 +4,7 @@ import { DataTable } from "@/components/DataTable";
 import { columns as carColumns } from "@/components/columns/car.columns";
 import { columns as datesColumns } from "@/components/columns/dates.columns";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { obtenerVehiculoEstado } from "@/lib/funciones/vehiculos";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import {
@@ -16,6 +17,7 @@ import { getDatesByFilters } from "@/lib/funciones/citas";
 export default function VentasDB() {
 
     const { user } = useAuth();
+    const router = useRouter();
     const [carsSales, setCarsSales] = useState<any[]>([]);
     const [dates, setDates] = useState<Citas[]>([]);
 
@@ -57,6 +59,14 @@ export default function VentasDB() {
         getCarsByStates();
         getDates();
     }, []);
+
+    // Función para manejar la edición de vehículos - redirige a la página de entidades
+    const handleEditVehicle = (car: any) => {
+        router.push(`/entidades/vehiculos`);
+        // Nota: La página de entidades/vehiculos tiene su propia lógica de edición
+        // que se activará cuando el usuario haga clic en editar desde esa página
+    };
+
   return (
     <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
@@ -84,7 +94,7 @@ export default function VentasDB() {
           <CardTitle>Vehículos en Venta y Reservados</CardTitle>
         </CardHeader>
         <CardContent>
-          <DataTable columns={carColumns()} data={carsSales} searchKey="Patente" />
+          <DataTable columns={carColumns(handleEditVehicle)} data={carsSales} searchKey="Patente" />
         </CardContent>
       </Card>
 

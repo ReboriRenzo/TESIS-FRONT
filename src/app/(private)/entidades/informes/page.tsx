@@ -49,8 +49,8 @@ export default function InformesPage() {
 
     fetchData();
     
-    // Actualizar datos cada 30 segundos para mantener los gráficos actualizados
-    const interval = setInterval(fetchData, 30000);
+    // Actualizar datos cada 15 minutos para mantener los gráficos actualizados
+    const interval = setInterval(fetchData, 15 * 60 * 1000); // 15 minutos = 900000 ms
     return () => clearInterval(interval);
   }, []);
 
@@ -135,7 +135,7 @@ export default function InformesPage() {
   if (roleLoading) {
     return (
       <div className="container mx-auto p-6">
-        <div className="animate-pulse">Cargando...</div>
+        <div className="animate-pulse dark:text-gray-300 text-gray-700">Cargando...</div>
       </div>
     );
   }
@@ -157,7 +157,7 @@ export default function InformesPage() {
   if (isLoading) {
     return (
       <div className="container mx-auto p-6">
-        <div className="animate-pulse">Cargando informes...</div>
+        <div className="animate-pulse dark:text-gray-300 text-gray-700">Cargando informes...</div>
       </div>
     );
   }
@@ -165,44 +165,50 @@ export default function InformesPage() {
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Informes</h1>
-        <p className="text-muted-foreground mt-2">
+        <h1 className="text-3xl font-bold dark:text-white text-gray-900">Informes</h1>
+        <p className="dark:text-gray-300 text-gray-600 mt-2">
           Visualización de datos y estadísticas del sistema
         </p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
         {/* Gráfico 1: Autos por Estado */}
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
           <CardHeader>
-            <CardTitle>Vehículos por Estado</CardTitle>
+            <CardTitle className="dark:text-white text-gray-900">Vehículos por Estado</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={datosPorEstado()}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                <CartesianGrid strokeDasharray="3 3" className="dark:stroke-gray-600 stroke-gray-300" opacity={0.3} />
                 <XAxis 
                   dataKey="estado" 
                   angle={-45}
                   textAnchor="end"
                   height={100}
-                  stroke="hsl(var(--muted-foreground))"
-                  tick={{ fontSize: 12 }}
+                  className="dark:text-gray-300 text-gray-700"
+                  stroke="currentColor"
+                  tick={{ fontSize: 12, fill: "currentColor" }}
                 />
                 <YAxis 
-                  stroke="hsl(var(--muted-foreground))"
-                  tick={{ fontSize: 12 }}
+                  className="dark:text-gray-300 text-gray-700"
+                  stroke="currentColor"
+                  tick={{ fontSize: 12, fill: "currentColor" }}
                 />
                 <Tooltip 
                   contentStyle={{
                     backgroundColor: "hsl(var(--popover))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
-                    padding: "8px"
+                    padding: "8px",
+                    color: "hsl(var(--popover-foreground))"
                   }}
                   cursor={{ fill: "rgba(0, 0, 0, 0.05)" }}
+                  labelStyle={{ color: "hsl(var(--popover-foreground))" }}
                 />
-                <Legend />
+                <Legend 
+                  wrapperStyle={{ color: "hsl(var(--popover-foreground))" }}
+                />
                 <Bar 
                   dataKey="cantidad" 
                   name="Cantidad"
@@ -230,9 +236,9 @@ export default function InformesPage() {
         </Card>
 
         {/* Gráfico 2: Autos Vendidos por Mes - Gráfico Lineal Interactivo */}
-        <Card>
+        <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
           <CardHeader>
-            <CardTitle>Vehículos Vendidos por Mes</CardTitle>
+            <CardTitle className="dark:text-white text-gray-900">Vehículos Vendidos por Mes</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -240,29 +246,35 @@ export default function InformesPage() {
                 data={datosVendidosPorMes()}
                 margin={{ top: 5, right: 30, left: 20, bottom: 60 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <CartesianGrid strokeDasharray="3 3" className="dark:stroke-gray-600 stroke-gray-300" />
                 <XAxis 
                   dataKey="mes" 
                   angle={-45}
                   textAnchor="end"
                   height={80}
-                  stroke="hsl(var(--muted-foreground))"
-                  tick={{ fontSize: 12 }}
+                  className="dark:text-gray-300 text-gray-700"
+                  stroke="currentColor"
+                  tick={{ fontSize: 12, fill: "currentColor" }}
                 />
                 <YAxis 
-                  stroke="hsl(var(--muted-foreground))"
-                  tick={{ fontSize: 12 }}
+                  className="dark:text-gray-300 text-gray-700"
+                  stroke="currentColor"
+                  tick={{ fontSize: 12, fill: "currentColor" }}
                 />
                 <Tooltip 
                   contentStyle={{
                     backgroundColor: "hsl(var(--popover))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
-                    padding: "8px"
+                    padding: "8px",
+                    color: "hsl(var(--popover-foreground))"
                   }}
                   cursor={{ stroke: "#3498db", strokeWidth: 2 }}
+                  labelStyle={{ color: "hsl(var(--popover-foreground))" }}
                 />
-                <Legend />
+                <Legend 
+                  wrapperStyle={{ color: "hsl(var(--popover-foreground))" }}
+                />
                 <Line 
                   type="monotone" 
                   dataKey="cantidad" 
@@ -279,9 +291,9 @@ export default function InformesPage() {
         </Card>
 
         {/* Gráfico 3: Autos por Marca - Gráfico de Torta Interactivo */}
-        <Card>
+        <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
           <CardHeader>
-            <CardTitle>Vehículos por Marca</CardTitle>
+            <CardTitle className="dark:text-white text-gray-900">Vehículos por Marca</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -291,7 +303,12 @@ export default function InformesPage() {
                   cx="50%"
                   cy="50%"
                   labelLine={true}
-                  label={({ marca, percent }) => percent > 0.05 ? `${(percent * 100).toFixed(0)}%` : ''}
+                  label={({ marca, percent }) => {
+                    if (percent > 0.05) {
+                      return `${(percent * 100).toFixed(0)}%`;
+                    }
+                    return '';
+                  }}
                   outerRadius={100}
                   fill="#8884d8"
                   dataKey="cantidad"
@@ -316,7 +333,7 @@ export default function InformesPage() {
                       <Cell 
                         key={`cell-${index}`} 
                         fill={colors[index % colors.length]}
-                        stroke="#fff"
+                        stroke="hsl(var(--background))"
                         strokeWidth={2}
                       />
                     );
@@ -327,12 +344,15 @@ export default function InformesPage() {
                     backgroundColor: "hsl(var(--popover))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
-                    padding: "8px"
+                    padding: "8px",
+                    color: "hsl(var(--popover-foreground))"
                   }}
+                  labelStyle={{ color: "hsl(var(--popover-foreground))" }}
                 />
                 <Legend 
                   verticalAlign="bottom" 
                   height={36}
+                  wrapperStyle={{ color: "hsl(var(--popover-foreground))" }}
                   formatter={(value, entry: any) => `${value}: ${entry.payload.cantidad}`}
                 />
               </PieChart>

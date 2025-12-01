@@ -101,16 +101,22 @@ export default function ExportButton({ data, columns, filename = 'export', title
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-300 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900">
                     <FileDown className="w-4 h-4 mr-2" />
                     {title}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => exportToExcel(data, columns, filename)}>
+            <DropdownMenuContent align="end" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+                <DropdownMenuItem 
+                    onClick={() => exportToExcel(data, columns, filename)}
+                    className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900"
+                >
                     Excel
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => exportToPDF(data, columns, filename)}>
+                <DropdownMenuItem 
+                    onClick={() => exportToPDF(data, columns, filename)}
+                    className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900"
+                >
                     PDF
                 </DropdownMenuItem>
             </DropdownMenuContent>

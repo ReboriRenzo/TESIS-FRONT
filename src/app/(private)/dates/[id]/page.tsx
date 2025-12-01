@@ -61,9 +61,9 @@ export default function DatePage() {
    
     const bookSaleView = () => {
         return (
-            <Card>
+            <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
                 <CardHeader>
-                    <CardTitle className="flex flex-row items-center gap-2"><Edit className="h-5 w-5 mr-2" /> Realizar reserva</CardTitle>
+                    <CardTitle className="flex flex-row items-center gap-2 dark:text-white text-gray-900"><Edit className="h-5 w-5 mr-2" /> Realizar reserva</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                     <div className="space-y-2">
@@ -79,25 +79,26 @@ export default function DatePage() {
                     </div>
                     
                     <div className="space-y-2">
-                        <Label>Venta del vehiculo a:</Label>
+                        <Label className="dark:text-gray-200 text-gray-700">Venta del vehiculo a:</Label>
                         <Input 
                             type="number" 
                             placeholder="Precio de venta negociado" 
                             value={precioVenta} 
-                            onChange={(e) => setPrecioVenta(e.target.value)} 
+                            onChange={(e) => setPrecioVenta(e.target.value)}
+                            className="dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900"
                         />
                     </div>
                     
                     <div className="space-y-2">
-                        <Label>Cliente:</Label>
-                        <div className="p-2 bg-gray-100 rounded-md">
+                        <Label className="dark:text-gray-200 text-gray-700">Cliente:</Label>
+                        <div className="p-2 dark:bg-gray-700 bg-gray-100 rounded-md dark:text-gray-200 text-gray-900">
                             {date?.Clientes?.Nombre} {date?.Clientes?.Apellido}
                         </div>
                     </div>
                     
                     <div className="space-y-2">
-                        <Label>Vehículo:</Label>
-                        <div className="p-2 bg-gray-100 rounded-md">
+                        <Label className="dark:text-gray-200 text-gray-700">Vehículo:</Label>
+                        <div className="p-2 dark:bg-gray-700 bg-gray-100 rounded-md dark:text-gray-200 text-gray-900">
                             {car?.Patente} - {car?.Aut_Modelo?.Aut_Marca?.Nombre} {car?.Aut_Modelo?.Nombre}
                         </div>
                     </div>
@@ -110,19 +111,20 @@ export default function DatePage() {
 
     const makeSaleView = () => {
         return (
-            <Card>
+            <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
                 <CardHeader>
-                    <CardTitle className="flex flex-row items-center gap-2"><DollarSign className="h-5 w-5 mr-2" /> Concretar venta</CardTitle>
+                    <CardTitle className="flex flex-row items-center gap-2 dark:text-white text-gray-900"><DollarSign className="h-5 w-5 mr-2" /> Concretar venta</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-2">
-                        <Label>Venta del vehiculo a:</Label>
+                        <Label className="dark:text-gray-200 text-gray-700">Venta del vehiculo a:</Label>
                         <div className="flex flex-row gap-2">
                             <Input 
                                 type="number" 
                                 placeholder="Precio de venta negociado" 
                                 value={precioVenta} 
-                                onChange={(e) => setPrecioVenta(e.target.value)} 
+                                onChange={(e) => setPrecioVenta(e.target.value)}
+                                className="dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900"
                             />
                             {precioVenta && car?.Precio_De_Compra && (
                                 <Profit precioCompra={car.Precio_De_Compra} precioVenta={Number(precioVenta)} />
@@ -231,6 +233,11 @@ export default function DatePage() {
                 return;
             }
 
+            // Si la cita está en estado "Reservada" (4), también cambiar el estado del vehículo de vuelta a "En venta" (3)
+            if (date.Estado === 4 && car) {
+                await changeStateVehiculo(car.ID, 3, user?.id);
+            }
+
             // Actualizar el estado de la cita a "Cancelada" (2)
             await updateStatusDate(Number(id), 2);
             
@@ -248,6 +255,7 @@ export default function DatePage() {
             
             toast.success("Cita cancelada exitosamente");
             await getDate();
+            await getCar(Number(car?.ID));
         } catch (error: any) {
             console.error("Error al cancelar la cita:", error);
             toast.error(error.message || "Error al cancelar la cita");
@@ -287,9 +295,9 @@ export default function DatePage() {
     return (
         <div className="flex flex-col gap-2 space-y-2 container mx-auto p-20 max-w-7xl w-6/7">
 
-            <Card>
+            <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
                 <CardHeader className="flex flex-row justify-between items-center">
-                    <CardTitle>{date?.Clientes?.Nombre} {date?.Clientes?.Apellido}</CardTitle>
+                    <CardTitle className="dark:text-white text-gray-900">{date?.Clientes?.Nombre} {date?.Clientes?.Apellido}</CardTitle>
                     <Badge variant={
                         date?.Estado === 1 ? "outline" : 
                         date?.Estado === 2 ? "destructive" : 
@@ -301,8 +309,8 @@ export default function DatePage() {
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-2 gap-2">
-                        <div className="col-span-1 bg-slate-100 p-4 rounded-3xl">
-                            <Label className="text-sm font-medium text-muted-foreground">Información del vehículo</Label>
+                        <div className="col-span-1 dark:bg-gray-700 bg-gray-100 p-4 rounded-3xl">
+                            <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Información del vehículo</Label>
                       
                             <CarItem label="Vehículo" value={car?.Patente || "Sin patente"} icon={<Car className="h-3 w-3 mr-2" />} />
                             <CarItem label="Color" value={car?.Aut_Color?.Nombre || "Sin color"} icon={<Palette className="h-3 w-3 mr-2" />} />
@@ -314,13 +322,13 @@ export default function DatePage() {
                             <CarItem label="Precio de venta" value={`$${car?.Precio_De_Venta.toLocaleString('es-ES', { style: 'currency', currency: 'ARS' })}`} icon={<Building2 className="h-3 w-3 mr-2" />} />
                         </div>
 
-                        <div className="col-span-1 bg-slate-100 p-4 rounded-3xl space-y-2">
-                            <Label className="text-sm font-medium text-muted-foreground">Información de la cita</Label>
-                            <div className="flex items-center gap-2">
+                        <div className="col-span-1 dark:bg-gray-700 bg-gray-100 p-4 rounded-3xl space-y-2">
+                            <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Información de la cita</Label>
+                            <div className="flex items-center gap-2 dark:text-gray-200 text-gray-700">
                                 <Calendar className="h-3 w-3 mr-2" /> {date?.Fecha_Cita ? new Date(date.Fecha_Cita).toLocaleDateString() : '-'}
                                 <Clock className="h-3 w-3 mr-2" /> {date?.Fecha_Cita ? new Date(date.Fecha_Cita).toLocaleTimeString() : '-'}
                             </div>
-                            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white p-2 rounded-md">
+                            <div className="flex items-center gap-2 text-sm font-medium dark:text-gray-300 text-gray-600 dark:bg-gray-800 bg-white p-2 rounded-md">
                                  {date?.Descripcion || 'Sin descripción'}
                             </div>
                         </div>

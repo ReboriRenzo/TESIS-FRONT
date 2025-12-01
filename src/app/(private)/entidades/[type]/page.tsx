@@ -18,7 +18,7 @@ import { insertarMarca, obtenerTodasLasMarcas, actualizarMarca, eliminarMarca, o
 import { crearModelo, obtenerTodosLosModelos, obtenerModelo, actualizarModelo } from "@/lib/funciones/modelo";
 import { insertarProveedores, obtenerTodosLosProveedores, actualizarProveedor, eliminarProveedor, obtenerProveedor } from "@/lib/funciones/proveedores";
 import { proveedorConfig } from "@/lib/forms/proveedores.from";
-import { insertarClientes, obtenerTodosLosClientes } from "@/lib/funciones/clientes";
+import { insertarClientes, obtenerTodosLosClientes, obtenerCliente, actualizarCliente, eliminarCliente } from "@/lib/funciones/clientes";
 import { crearVehiculo, obtenerTodosLosVehiculos, actualizarVehiculo, obtenerVehiculo } from "@/lib/funciones/vehiculos";
 import { DataTable } from "@/components/DataTable";
 import { columns as colorColumns } from "@/components/columns/color.columns";
@@ -57,6 +57,7 @@ export default function ConfiguracionesPage() {
   const [editingModel, setEditingModel] = useState<any>(null);
   const [editingBrand, setEditingBrand] = useState<any>(null);
   const [editingProvider, setEditingProvider] = useState<any>(null);
+  const [editingCliente, setEditingCliente] = useState<any>(null);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [viewingModel, setViewingModel] = useState<any>(null);
   const [editFormValues, setEditFormValues] = useState<any>(null);
@@ -145,7 +146,7 @@ export default function ConfiguracionesPage() {
   if (!config) {
     return (
       <div className="container mx-auto p-20 max-w-7xl w-full">
-        <div className="text-center text-muted-foreground">
+        <div className="text-center dark:text-gray-300 text-gray-600">
           Configuración no encontrada para: {type}
         </div>
       </div>
@@ -657,6 +658,89 @@ export default function ConfiguracionesPage() {
     }
   };
 
+  // Handlers para clientes
+  const handleEditCliente = async (cliente: any) => {
+    try {
+      if (!cliente || !cliente.ID) {
+        throw new Error("Datos del cliente inválidos");
+      }
+      
+      const clienteData = await obtenerCliente(Number(cliente.ID));
+      
+      const baseConfig = clienteConfig;
+      const editConfig = {
+        ...baseConfig,
+        title: "Editar Cliente",
+        submitText: "Actualizar Cliente",
+      };
+      
+      const formValues = {
+        Nombre: clienteData.Nombre,
+        Apellido: clienteData.Apellido,
+        DNI: clienteData.DNI,
+        Telefono: clienteData.Telefono,
+        Direccion: clienteData.Direccion,
+        Email: clienteData.Email,
+      };
+      
+      setEditingCliente(clienteData);
+      setEditFormValues(formValues);
+      setEditFormConfig(editConfig);
+      setIsEditDialogOpen(true);
+    } catch (error: any) {
+      console.error("Error cargando cliente:", error);
+      toast.error(error.message || "Error al cargar el cliente");
+    }
+  };
+
+  const handleEditClienteSubmit = async (formData: any) => {
+    if (!editingCliente) return;
+    
+    try {
+      await actualizarCliente(Number(editingCliente.ID), {
+        Nombre: formData.Nombre,
+        Apellido: formData.Apellido,
+        DNI: formData.DNI,
+        Telefono: formData.Telefono,
+        Direccion: formData.Direccion,
+        Email: formData.Email,
+      });
+      toast.success("Cliente actualizado correctamente");
+      setIsEditDialogOpen(false);
+      setEditingCliente(null);
+      setEditFormValues(null);
+      setEditFormConfig(null);
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error actualizando cliente:", error);
+      toast.error(error.message || "Error al actualizar el cliente");
+    }
+  };
+
+  const handleDeleteCliente = async (cliente: any) => {
+    if (!cliente || !cliente.ID) {
+      toast.error("Datos del cliente inválidos");
+      return;
+    }
+
+    try {
+      await eliminarCliente(Number(cliente.ID));
+      toast.success("Cliente eliminado correctamente");
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error eliminando cliente:", error);
+      
+      // Manejar error de foreign key constraint
+      if (error.message?.includes("foreign key constraint") || 
+          error.message?.includes("violates foreign key") ||
+          error.message?.includes("siendo utilizado")) {
+        toast.error(error.message || `No se puede eliminar el cliente "${cliente.Nombre} ${cliente.Apellido}" porque está siendo utilizado en una o más citas o ventas.`);
+      } else {
+        toast.error(error.message || "Error al eliminar el cliente");
+      }
+    }
+  };
+
   // Handlers para modelos
   const handleViewModel = async (model: any) => {
     try {
@@ -770,13 +854,11 @@ export default function ConfiguracionesPage() {
 
   // Los mecánicos no pueden crear vehículos ni editar
   // Determinar si el usuario puede crear entidades
-  // VENTAS no puede crear: vehiculos, colores, marca, modelo
   const canCreate = currentUser?.role && 
                     config.canCreate && 
                     config.canCreate.includes(currentUser.role) &&
                     currentUser.role !== 'MECANICO' &&
-                    currentUser.role !== 'GESTOR' &&
-                    !(currentUser.role === 'VENTAS' && (type === 'vehiculos' || type === 'colores' || type === 'marca' || type === 'modelo'));
+                    currentUser.role !== 'GESTOR';
   
   // Los mecánicos no pueden editar vehículos
   const canEdit = type === 'vehiculos' ? (currentUser?.role !== 'MECANICO' && currentUser?.role !== 'GESTOR') : true;
@@ -787,7 +869,7 @@ export default function ConfiguracionesPage() {
         canCreate && (
           <Accordion type="single" collapsible>
             <AccordionItem value="item-1">
-              <AccordionTrigger className="text-md font-bold bg-neutral-200 p-3 mb-5 border-neutral-300">Formulario de {type}</AccordionTrigger>
+              <AccordionTrigger className="text-md font-bold dark:bg-gray-800 bg-gray-100 dark:text-white text-gray-900 p-3 mb-5 dark:border-gray-700 border-gray-300 dark:hover:bg-gray-700 hover:bg-gray-200">Formulario de {type}</AccordionTrigger>
               <AccordionContent>
                 <DynamicForm config={config.form} onSubmit={handleSubmit} columns={config.formColumns}/>
               </AccordionContent>
@@ -812,6 +894,8 @@ export default function ConfiguracionesPage() {
                 ? config.columns(handleEditBrand, handleDeleteBrand)
                 : type === 'proveedores'
                 ? config.columns(handleEditProvider, handleDeleteProvider)
+                : type === 'cliente'
+                ? config.columns(handleEditCliente, handleDeleteCliente)
                 : config.columns()
             } 
             data={data} 
@@ -845,20 +929,20 @@ export default function ConfiguracionesPage() {
                   defaultValues={editFormValues}
                 />
               ) : (
-                <div className="p-4">
-                  <p className="text-muted-foreground">
-                    {!editFormValues && !editFormConfig 
-                      ? "Cargando datos del vehículo..." 
-                      : !editFormValues 
-                      ? "Error: No se pudieron cargar los valores del formulario"
-                      : "Error: No se pudo cargar la configuración del formulario"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Estado: isEditDialogOpen={String(isEditDialogOpen)}, 
-                    editFormValues={String(!!editFormValues)}, 
-                    editFormConfig={String(!!editFormConfig)}
-                  </p>
-                </div>
+              <div className="p-4">
+                <p className="dark:text-gray-300 text-gray-600">
+                  {!editFormValues && !editFormConfig 
+                    ? "Cargando datos del vehículo..." 
+                    : !editFormValues 
+                    ? "Error: No se pudieron cargar los valores del formulario"
+                    : "Error: No se pudo cargar la configuración del formulario"}
+                </p>
+                <p className="text-xs dark:text-gray-400 text-gray-500 mt-2">
+                  Estado: isEditDialogOpen={String(isEditDialogOpen)}, 
+                  editFormValues={String(!!editFormValues)}, 
+                  editFormConfig={String(!!editFormConfig)}
+                </p>
+              </div>
               )}
             </DialogContent>
           </Dialog>
@@ -888,7 +972,7 @@ export default function ConfiguracionesPage() {
               />
             ) : (
               <div className="p-4">
-                <p className="text-muted-foreground">Cargando datos del color...</p>
+                <p className="dark:text-gray-300 text-gray-600">Cargando datos del color...</p>
               </div>
             )}
           </DialogContent>
@@ -918,7 +1002,7 @@ export default function ConfiguracionesPage() {
               />
             ) : (
               <div className="p-4">
-                <p className="text-muted-foreground">Cargando datos de la marca...</p>
+                <p className="dark:text-gray-300 text-gray-600">Cargando datos de la marca...</p>
               </div>
             )}
           </DialogContent>
@@ -948,7 +1032,7 @@ export default function ConfiguracionesPage() {
               />
             ) : (
               <div className="p-4">
-                <p className="text-muted-foreground">Cargando datos del usuario...</p>
+                <p className="dark:text-gray-300 text-gray-600">Cargando datos del usuario...</p>
               </div>
             )}
           </DialogContent>
@@ -978,7 +1062,37 @@ export default function ConfiguracionesPage() {
               />
             ) : (
               <div className="p-4">
-                <p className="text-muted-foreground">Cargando datos del proveedor...</p>
+                <p className="dark:text-gray-300 text-gray-600">Cargando datos del proveedor...</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Diálogo de edición para clientes */}
+      {type === 'cliente' && (
+        <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) {
+            setEditingCliente(null);
+            setEditFormValues(null);
+            setEditFormConfig(null);
+          }
+        }}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Editar Cliente</DialogTitle>
+            </DialogHeader>
+            {editFormValues && editFormConfig ? (
+              <DynamicForm 
+                config={editFormConfig}
+                onSubmit={handleEditClienteSubmit} 
+                columns={config?.formColumns || 2}
+                defaultValues={editFormValues}
+              />
+            ) : (
+              <div className="p-4">
+                <p className="dark:text-gray-300 text-gray-600">Cargando datos del cliente...</p>
               </div>
             )}
           </DialogContent>
@@ -1001,12 +1115,12 @@ export default function ConfiguracionesPage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Nombre</Label>
-                    <p className="text-base font-semibold">{viewingModel.Nombre}</p>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Nombre</Label>
+                    <p className="text-base font-semibold dark:text-white text-gray-900">{viewingModel.Nombre}</p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Año</Label>
-                    <p className="text-base">
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Año</Label>
+                    <p className="text-base dark:text-white text-gray-900">
                       {viewingModel.Año ? (() => {
                         let año: number;
                         if (typeof viewingModel.Año === 'string') {
@@ -1023,55 +1137,55 @@ export default function ConfiguracionesPage() {
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Marca</Label>
-                    <p className="text-base">
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Marca</Label>
+                    <p className="text-base dark:text-white text-gray-900">
                       {viewingModel.Aut_Marca?.Nombre || 'Sin marca'}
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Cilindrada</Label>
-                    <p className="text-base">{viewingModel.Cilindrada ? `${viewingModel.Cilindrada}cc` : 'Sin cilindrada'}</p>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Cilindrada</Label>
+                    <p className="text-base dark:text-white text-gray-900">{viewingModel.Cilindrada ? `${viewingModel.Cilindrada}cc` : 'Sin cilindrada'}</p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Transmisión</Label>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Transmisión</Label>
                     <Badge variant={viewingModel.Transmision ? "default" : "secondary"}>
                       {viewingModel.Transmision ? "Automática" : "Manual"}
                     </Badge>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Tipo de Motor</Label>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Tipo de Motor</Label>
                     <Badge variant={viewingModel.Tipo_Motor ? "default" : "secondary"}>
                       {viewingModel.Tipo_Motor ? "Diésel" : "Nafta"}
                     </Badge>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Cantidad de Puertas</Label>
-                    <p className="text-base">{viewingModel.Cantidad_Puertas || 'Sin datos'}</p>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Cantidad de Puertas</Label>
+                    <p className="text-base dark:text-white text-gray-900">{viewingModel.Cantidad_Puertas || 'Sin datos'}</p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Capacidad del Tanque</Label>
-                    <p className="text-base">{viewingModel.Capacidad_Tanque_Litros ? `${viewingModel.Capacidad_Tanque_Litros}L` : 'Sin datos'}</p>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Capacidad del Tanque</Label>
+                    <p className="text-base dark:text-white text-gray-900">{viewingModel.Capacidad_Tanque_Litros ? `${viewingModel.Capacidad_Tanque_Litros}L` : 'Sin datos'}</p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Tracción</Label>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Tracción</Label>
                     <Badge variant={viewingModel.Traccion ? "default" : "secondary"}>
                       {viewingModel.Traccion ? "4WD" : "2WD"}
                     </Badge>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Frenos</Label>
-                    <p className="text-base">
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Frenos</Label>
+                    <p className="text-base dark:text-white text-gray-900">
                       {viewingModel.Frenos_Delanteros ? "Disco" : "Tambor"} / {viewingModel.Frenos_Traseros ? "Disco" : "Tambor"}
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Suspensión Delantera</Label>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Suspensión Delantera</Label>
                     <Badge variant={viewingModel.Suspencion_Delantera ? "default" : "secondary"}>
                       {viewingModel.Suspencion_Delantera ? "Independiente" : "Dependiente"}
                     </Badge>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Suspensión Trasera</Label>
+                    <Label className="text-sm font-medium dark:text-gray-300 text-gray-600">Suspensión Trasera</Label>
                     <Badge variant={viewingModel.Suspencion_Trasera ? "default" : "secondary"}>
                       {viewingModel.Suspencion_Trasera ? "Independiente" : "Dependiente"}
                     </Badge>
@@ -1080,7 +1194,7 @@ export default function ConfiguracionesPage() {
               </div>
             ) : (
               <div className="p-4">
-                <p className="text-muted-foreground">Cargando datos del modelo...</p>
+                <p className="dark:text-gray-300 text-gray-600">Cargando datos del modelo...</p>
               </div>
             )}
           </DialogContent>
@@ -1110,7 +1224,7 @@ export default function ConfiguracionesPage() {
               />
             ) : (
               <div className="p-4">
-                <p className="text-muted-foreground">Cargando datos del modelo...</p>
+                <p className="dark:text-gray-300 text-gray-600">Cargando datos del modelo...</p>
               </div>
             )}
           </DialogContent>

@@ -56,75 +56,75 @@ function DataTablePagination<TData>({
   table,
 }: DataTablePaginationProps<TData>) {
   return (
-    <div className="flex items-center justify-between px-2">
-      <div className="text-muted-foreground flex-1 text-sm">
-        {table.getFilteredSelectedRowModel().rows.length} of{" "}
-        {table.getFilteredRowModel().rows.length} row(s) selected.
+    <div className="flex items-center justify-between px-2 py-4">
+      <div className="dark:text-gray-400 text-gray-500 flex-1 text-sm">
+        {table.getFilteredSelectedRowModel().rows.length} de{" "}
+        {table.getFilteredRowModel().rows.length} fila(s) seleccionada(s).
       </div>
       <div className="flex items-center space-x-6 lg:space-x-8">
         <div className="flex items-center space-x-2">
-          <p className="text-sm font-medium">Rows per page</p>
+          <p className="text-sm font-medium dark:text-gray-300 text-gray-600">Filas por página</p>
           <Select
             value={`${table.getState().pagination.pageSize}`}
             onValueChange={(value) => {
               table.setPageSize(Number(value))
             }}
           >
-            <SelectTrigger className="h-8 w-[70px]">
+            <SelectTrigger className="h-8 w-[70px] dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 dark:text-gray-200 text-gray-700">
               <SelectValue placeholder={table.getState().pagination.pageSize} />
             </SelectTrigger>
-            <SelectContent side="top">
+            <SelectContent side="top" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
               {[10, 20, 25, 30, 40, 50].map((pageSize) => (
-                <SelectItem key={pageSize} value={`${pageSize}`}>
+                <SelectItem key={pageSize} value={`${pageSize}`} className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100">
                   {pageSize}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-        <div className="flex w-[100px] items-center justify-center text-sm font-medium">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
+        <div className="flex w-[100px] items-center justify-center text-sm font-medium dark:text-gray-300 text-gray-600">
+          Página {table.getState().pagination.pageIndex + 1} de{" "}
           {table.getPageCount()}
         </div>
         <div className="flex items-center space-x-2">
           <Button
             variant="outline"
             size="icon"
-            className="hidden size-8 lg:flex"
+            className="hidden size-8 lg:flex dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
-            <span className="sr-only">Go to first page</span>
+            <span className="sr-only">Ir a primera página</span>
             <ChevronsLeft />
           </Button>
           <Button
             variant="outline"
             size="icon"
-            className="size-8"
+            className="size-8 dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            <span className="sr-only">Go to previous page</span>
+            <span className="sr-only">Ir a página anterior</span>
             <ChevronLeft />
           </Button>
           <Button
             variant="outline"
             size="icon"
-            className="size-8"
+            className="size-8 dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            <span className="sr-only">Go to next page</span>
+            <span className="sr-only">Ir a página siguiente</span>
             <ChevronRight />
           </Button>
           <Button
             variant="outline"
             size="icon"
-            className="hidden size-8 lg:flex"
+            className="hidden size-8 lg:flex dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900"
             onClick={() => table.setPageIndex(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
           >
-            <span className="sr-only">Go to last page</span>
+            <span className="sr-only">Ir a última página</span>
             <ChevronsRight />
           </Button>
         </div>
@@ -247,7 +247,7 @@ export function DataTable<TData, TValue>({
             onChange={(event) =>
               table.setGlobalFilter(event.target.value)
             }
-            className="max-w-sm"
+            className="max-w-sm dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-300 dark:text-white text-gray-900 dark:placeholder:text-gray-400 placeholder:text-gray-500"
           />
         </div>
 
@@ -259,12 +259,12 @@ export function DataTable<TData, TValue>({
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="ml-auto">
+              <Button variant="outline" size="sm" className="ml-auto dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-300 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900">
                 <Settings2 className="mr-2 h-4 w-4" />
                 Columnas
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
               {table
                 .getAllColumns()
                 .filter((column) => column.getCanHide())
@@ -272,7 +272,7 @@ export function DataTable<TData, TValue>({
                   return (
                     <DropdownMenuCheckboxItem
                       key={column.id}
-                      className="capitalize"
+                      className="capitalize dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900"
                       checked={column.getIsVisible()}
                       onCheckedChange={(value) =>
                         column.toggleVisibility(!!value)
@@ -286,14 +286,14 @@ export function DataTable<TData, TValue>({
           </DropdownMenu>
         </div>
       </div>
-      <div className="rounded-md border">
+      <div className="rounded-md border dark:border-gray-700 border-gray-200 dark:bg-gray-800 bg-white">
         <UITable>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className="dark:border-gray-700 border-gray-200">
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead key={header.id} className="dark:text-gray-200 text-gray-900 font-semibold">
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -312,9 +312,10 @@ export function DataTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  className="dark:border-gray-700 border-gray-200 dark:hover:bg-gray-700 hover:bg-gray-50 dark:text-gray-100 text-gray-900"
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="dark:text-gray-100 text-gray-900">
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()
@@ -327,7 +328,7 @@ export function DataTable<TData, TValue>({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="h-24 text-center"
+                  className="h-24 text-center dark:text-gray-400 text-gray-500"
                 >
                   No hay resultados.
                 </TableCell>

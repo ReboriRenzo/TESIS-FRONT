@@ -185,22 +185,29 @@ export default function DynamicForm({
         // y para prevenir caracteres especiales cuando allowSpecialChars es false
         const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
           if (type === 'text') {
-            // Bloquear números si allowNumbers es false
-            if (field.allowNumbers === false) {
-              const isControlKey = e.ctrlKey || e.metaKey || e.altKey || 
-                                   ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key);
-              if (!isControlKey && e.key.length === 1 && /[0-9]/.test(e.key)) {
+            const isControlKey = e.ctrlKey || e.metaKey || e.altKey || 
+                                 ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key);
+            
+            // Si allowNumbers es true y allowSpecialChars es false, solo permitir números (para DNI)
+            if (field.allowNumbers === true && field.allowSpecialChars === false) {
+              if (!isControlKey && e.key.length === 1 && !/^[0-9]$/.test(e.key)) {
                 e.preventDefault();
               }
-            }
-            
-            // Bloquear caracteres especiales si allowSpecialChars es false
-            if (field.allowSpecialChars === false) {
-              const isControlKey = e.ctrlKey || e.metaKey || e.altKey || 
-                                   ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Space'].includes(e.key);
-              // Permitir letras, números, espacios y caracteres acentuados
-              if (!isControlKey && e.key.length === 1 && !/^[A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s]$/.test(e.key)) {
-                e.preventDefault();
+            } else {
+              // Bloquear números si allowNumbers es false
+              if (field.allowNumbers === false) {
+                if (!isControlKey && e.key.length === 1 && /[0-9]/.test(e.key)) {
+                  e.preventDefault();
+                }
+              }
+              
+              // Bloquear caracteres especiales si allowSpecialChars es false
+              if (field.allowSpecialChars === false) {
+                const isControlKeyWithSpace = isControlKey || e.key === 'Space';
+                // Permitir letras, números, espacios y caracteres acentuados
+                if (!isControlKeyWithSpace && e.key.length === 1 && !/^[A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s]$/.test(e.key)) {
+                  e.preventDefault();
+                }
               }
             }
           }
@@ -208,32 +215,38 @@ export default function DynamicForm({
         
         return (
           <div className="space-y-2">
-            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Label htmlFor={name} className="dark:text-gray-200 text-gray-700">{label}{required && ' *'}</Label>
             <Input
               id={name}
               type={type}
               {...register(name)}
-              className={cn(error && 'border-red-500')}
+              className={cn(
+                error && 'border-red-500',
+                'dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900 dark:placeholder:text-gray-400 placeholder:text-gray-500 focus:border-red-600 focus:ring-red-600'
+              )}
               readOnly={field.readOnly}
               onKeyDown={handleKeyDown}
               step={field.step} // Para permitir decimales en campos numéricos
             />
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            {description && <p className="text-sm text-gray-500">{description}</p>}
+            {error && <p className="text-sm text-red-500 dark:text-red-400">{error.message as string}</p>}
+            {description && <p className="text-sm dark:text-gray-400 text-gray-600">{description}</p>}
           </div>
         );
 
       case 'textarea':
         return (
           <div className="space-y-2">
-            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Label htmlFor={name} className="dark:text-gray-200 text-gray-700">{label}{required && ' *'}</Label>
             <Textarea
               id={name}
               {...register(name)}
-              className={cn(error && 'border-red-500')}
+              className={cn(
+                error && 'border-red-500',
+                'dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900 dark:placeholder:text-gray-400 placeholder:text-gray-500 focus:border-red-600 focus:ring-red-600'
+              )}
             />
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            {description && <p className="text-sm text-gray-500">{description}</p>}
+            {error && <p className="text-sm text-red-500 dark:text-red-400">{error.message as string}</p>}
+            {description && <p className="text-sm dark:text-gray-400 text-gray-600">{description}</p>}
           </div>
         );
 
@@ -267,34 +280,41 @@ export default function DynamicForm({
         
         return (
           <div className="space-y-2">
-            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Label htmlFor={name} className="dark:text-gray-200 text-gray-700">{label}{required && ' *'}</Label>
             <Select
               onValueChange={name === 'ColorPredeterminado' ? handleColorSelectChange : (value) => setValue(name, value)}
               value={fieldValue}
               defaultValue={field.defaultValue}
               disabled={isDisabled || field.disabled}
             >
-              <SelectTrigger className={cn(error && 'border-red-500', 'w-full')}>
+              <SelectTrigger className={cn(
+                error && 'border-red-500',
+                'w-full dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900 dark:placeholder:text-gray-400 placeholder:text-gray-500 focus:border-red-600 focus:ring-red-600'
+              )}>
                 <SelectValue placeholder={isDisabled ? "Seleccione primero la marca" : "Selecciona una opción"} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
                 {fieldOptions.length > 0 ? (
                   fieldOptions
                     .filter(option => option.value !== "" && option.value !== undefined) // Filtrar valores vacíos
                     .map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
+                      <SelectItem 
+                        key={option.value} 
+                        value={option.value}
+                        className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900 dark:focus:bg-gray-700 focus:bg-gray-100"
+                      >
                         {option.label}
                       </SelectItem>
                     ))
                 ) : (
-                  <SelectItem value="no-options" disabled>
+                  <SelectItem value="no-options" disabled className="dark:text-gray-400 text-gray-500">
                     {isDisabled ? "Seleccione primero la marca" : "No hay opciones disponibles"}
                   </SelectItem>
                 )}
               </SelectContent>
             </Select>
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            {description && <p className="text-sm text-gray-500">{description}</p>}
+            {error && <p className="text-sm text-red-500 dark:text-red-400">{error.message as string}</p>}
+            {description && <p className="text-sm dark:text-gray-400 text-gray-600">{description}</p>}
           </div>
         );
 
@@ -310,7 +330,7 @@ export default function DynamicForm({
         
         return (
           <div className="space-y-2">
-            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Label htmlFor={name} className="dark:text-gray-200 text-gray-700">{label}{required && ' *'}</Label>
             <div className="flex items-center gap-3">
               <div className="relative">
                 <Input
@@ -326,12 +346,12 @@ export default function DynamicForm({
                 type="text"
                 value={colorValue.toUpperCase()}
                 readOnly
-                className="flex-1 font-mono text-sm"
+                className="flex-1 font-mono text-sm dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900"
                 placeholder="#000000"
               />
             </div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            {description && <p className="text-sm text-gray-500">{description}</p>}
+            {error && <p className="text-sm text-red-500 dark:text-red-400">{error.message as string}</p>}
+            {description && <p className="text-sm dark:text-gray-400 text-gray-600">{description}</p>}
           </div>
         );
 
@@ -342,17 +362,18 @@ export default function DynamicForm({
               id={name}
               checked={watch(name)}
               onCheckedChange={(checked) => setValue(name, checked)}
+              className="dark:border-gray-600 border-gray-300 data-[state=checked]:bg-red-600 data-[state=checked]:border-red-600"
             />
-            <Label htmlFor={name}>{label}</Label>
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            {description && <p className="text-sm text-gray-500">{description}</p>}
+            <Label htmlFor={name} className="dark:text-gray-200 text-gray-700">{label}</Label>
+            {error && <p className="text-sm text-red-500 dark:text-red-400">{error.message as string}</p>}
+            {description && <p className="text-sm dark:text-gray-400 text-gray-600">{description}</p>}
           </div>
         );
 
       case 'multiselect':
         return (
           <div className="space-y-2">
-            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <Label htmlFor={name} className="dark:text-gray-200 text-gray-700">{label}{required && ' *'}</Label>
             <MultiSelect
               options={options || []}
               selected={(watch(name) || []).map((value: string) => {
@@ -364,15 +385,15 @@ export default function DynamicForm({
               }}
               placeholder="Selecciona los permisos"
             />
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            {description && <p className="text-sm text-gray-500">{description}</p>}
+            {error && <p className="text-sm text-red-500 dark:text-red-400">{error.message as string}</p>}
+            {description && <p className="text-sm dark:text-gray-400 text-gray-600">{description}</p>}
           </div>
         );
 
       case 'radio':
         return (
           <div key={name} className="space-y-2">
-            <Label>{label}</Label>
+            <Label className="dark:text-gray-200 text-gray-700">{label}</Label>
             <RadioGroup
               onValueChange={(value) => setValue(name, value === "true")}
               defaultValue={watch(name)?.toString() || "false"}
@@ -380,13 +401,19 @@ export default function DynamicForm({
             >
               {options?.map((option) => (
                 <div key={option.value} className="flex items-center space-x-2">
-                  <RadioGroupItem value={option.value} id={`${name}-${option.value}`} />
-                  <Label htmlFor={`${name}-${option.value}`} className="font-normal">
+                  <RadioGroupItem 
+                    value={option.value} 
+                    id={`${name}-${option.value}`}
+                    className="dark:border-gray-600 border-gray-300 data-[state=checked]:bg-red-600 data-[state=checked]:border-red-600"
+                  />
+                  <Label htmlFor={`${name}-${option.value}`} className="font-normal dark:text-gray-200 text-gray-700">
                     {option.label}
                   </Label>
                 </div>
               ))}
             </RadioGroup>
+            {error && <p className="text-sm text-red-500 dark:text-red-400">{error.message as string}</p>}
+            {description && <p className="text-sm dark:text-gray-400 text-gray-600">{description}</p>}
           </div>
         );
 
@@ -397,22 +424,22 @@ export default function DynamicForm({
 
   if (isConfigLoading || !formConfig) {
     return (
-      <Card className="w-full">
+      <Card className="w-full dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
         <CardContent className="flex items-center justify-center py-8">
-          <p>Cargando formulario...</p>
+          <p className="dark:text-gray-300 text-gray-700">Cargando formulario...</p>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="w-full">
+    <Card className="w-full dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
       {
         formConfig.title && (
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl">{formConfig.title}</CardTitle>
+            <CardTitle className="text-2xl dark:text-white text-gray-900">{formConfig.title}</CardTitle>
             {formConfig.description && (
-              <CardDescription>{formConfig.description}</CardDescription>
+              <CardDescription className="dark:text-gray-300 text-gray-600">{formConfig.description}</CardDescription>
             )}
           </CardHeader>
         )
@@ -444,7 +471,7 @@ export default function DynamicForm({
           </div>
           <Button
             type="submit"
-            className="w-full mt-4"
+            className="w-full mt-4 dark:bg-red-600 dark:hover:bg-red-700 bg-gray-900 hover:bg-gray-800 text-white"
             disabled={isLoading}
             onClick={() => {
               console.log("=== DynamicForm: Botón de submit clickeado ===");

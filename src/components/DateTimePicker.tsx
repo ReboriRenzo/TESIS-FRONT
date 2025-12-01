@@ -21,7 +21,7 @@ export function DatePicker({ label, value, onChange }: { label: string, value: D
   return (
     <div className="flex flex-col gap-2">
       {label && (
-        <Label htmlFor="date" className="text-sm font-medium">
+        <Label htmlFor="date" className="text-sm font-medium dark:text-gray-200 text-gray-700">
           {label}
         </Label>
       )}
@@ -105,7 +105,7 @@ export function DateTimePicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <Label htmlFor="datetime" className="px-1">
+      <Label htmlFor="datetime" className="px-1 dark:text-gray-200 text-gray-700">
         {label}
       </Label>
       <div className="flex gap-2">
