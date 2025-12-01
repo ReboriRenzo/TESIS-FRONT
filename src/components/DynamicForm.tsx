@@ -165,8 +165,8 @@ export default function DynamicForm({
       console.error("=== DynamicForm: Error en handleFormSubmit ===");
       console.error("Error:", error);
       console.error("Error message:", error?.message);
-      console.error("Error stack:", error?.stack);
-      throw error; // Re-lanzar el error para que se maneje en el componente padre
+      // No re-lanzar el error, ya que el componente padre (handleSubmit) lo maneja
+      // El error ya fue manejado en el componente padre con toast
     }
   };
 
@@ -181,6 +181,19 @@ export default function DynamicForm({
       case 'number':
       case 'date':
       case 'time':
+        // Handler para prevenir entrada de números cuando allowNumbers es false
+        const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+          if (type === 'text' && field.allowNumbers === false) {
+            // Permitir teclas de control (backspace, delete, tab, arrow keys, etc.)
+            const isControlKey = e.ctrlKey || e.metaKey || e.altKey || 
+                                 ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key);
+            // Bloquear números
+            if (!isControlKey && e.key.length === 1 && /[0-9]/.test(e.key)) {
+              e.preventDefault();
+            }
+          }
+        };
+        
         return (
           <div className="space-y-2">
             <Label htmlFor={name}>{label}{required && ' *'}</Label>
@@ -190,6 +203,7 @@ export default function DynamicForm({
               {...register(name)}
               className={cn(error && 'border-red-500')}
               readOnly={field.readOnly}
+              onKeyDown={handleKeyDown}
             />
             {error && <p className="text-sm text-red-500">{error}</p>}
             {description && <p className="text-sm text-gray-500">{description}</p>}

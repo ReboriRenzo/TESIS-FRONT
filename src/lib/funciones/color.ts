@@ -21,8 +21,25 @@ export async function insertarColor(nuevoColor: CreateColor): Promise<Color> {
   console.log(nuevoColor);
   
   // Convertir nombre a mayúsculas antes de insertar
+  const nombreNormalizado = convertirAMayusculas(nuevoColor.Nombre);
+  
+  // Verificar si el color ya existe
+  const { data: coloresExistentes, error: errorBusqueda } = await supabase
+    .from("Aut_Color")
+    .select("ID, Nombre")
+    .ilike("Nombre", nombreNormalizado);
+
+  if (errorBusqueda) {
+    console.error("Error al buscar colores existentes:", errorBusqueda.message);
+    throw errorBusqueda;
+  }
+
+  if (coloresExistentes && coloresExistentes.length > 0) {
+    throw new Error(`El color "${nombreNormalizado}" ya existe en el sistema`);
+  }
+  
   const colorData = {
-    Nombre: convertirAMayusculas(nuevoColor.Nombre)
+    Nombre: nombreNormalizado
   };
   
   const { data, error } = await supabase

@@ -49,6 +49,7 @@ export interface Field {
   readOnly?: boolean;
   dependsOn?: string; // Campo del que depende este campo
   loadOptions?: (dependentValue: string) => Promise<FieldOption[]>; // Función para cargar opciones dinámicamente
+  allowNumbers?: boolean; // Si es false, no permite números en la entrada
 }
 
 export interface FormConfig {

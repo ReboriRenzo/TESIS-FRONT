@@ -189,37 +189,43 @@ export default function ConfiguracionesPage() {
   
 
   const handleSubmit = async (formData: any) => {
-    // Normalizaciones por tipo
-    if (type === 'modelo') {
-      if (formData?.ID_Marca !== undefined) formData.ID_Marca = Number(formData.ID_Marca);
-    }
-    if (type === 'vehiculos') {
-      if (formData?.ID_Modelo !== undefined) formData.ID_Modelo = Number(formData.ID_Modelo);
-      if (formData?.ID_Color !== undefined) formData.ID_Color = Number(formData.ID_Color);
-      if (formData?.ID_Estado !== undefined) formData.ID_Estado = Number(formData.ID_Estado);
-      if (formData?.ID_Proveedor !== undefined) formData.ID_Proveedor = Number(formData.ID_Proveedor);
-      if (formData?.Kilometraje !== undefined) formData.Kilometraje = Number(formData.Kilometraje);
-      if (formData?.Precio_De_Compra !== undefined) formData.Precio_De_Compra = Number(formData.Precio_De_Compra);
-      if (formData?.Precio_De_Venta !== undefined) formData.Precio_De_Venta = Number(formData.Precio_De_Venta);
+    try {
+      // Normalizaciones por tipo
+      if (type === 'modelo') {
+        if (formData?.ID_Marca !== undefined) formData.ID_Marca = Number(formData.ID_Marca);
+      }
+      if (type === 'vehiculos') {
+        if (formData?.ID_Modelo !== undefined) formData.ID_Modelo = Number(formData.ID_Modelo);
+        if (formData?.ID_Color !== undefined) formData.ID_Color = Number(formData.ID_Color);
+        if (formData?.ID_Estado !== undefined) formData.ID_Estado = Number(formData.ID_Estado);
+        if (formData?.ID_Proveedor !== undefined) formData.ID_Proveedor = Number(formData.ID_Proveedor);
+        if (formData?.Kilometraje !== undefined) formData.Kilometraje = Number(formData.Kilometraje);
+        if (formData?.Precio_De_Compra !== undefined) formData.Precio_De_Compra = Number(formData.Precio_De_Compra);
+        if (formData?.Precio_De_Venta !== undefined) formData.Precio_De_Venta = Number(formData.Precio_De_Venta);
+        
+        // Para vehículos, pasar el userId para auditoría
+        const result = await config.submit(formData, user?.id);
+        if (result) {
+          toast.success("Datos guardados correctamente");
+          await refreshData();
+        } else {
+          toast.error("Error al guardar los datos");
+        }
+        return;
+      }
       
-      // Para vehículos, pasar el userId para auditoría
-      const result = await config.submit(formData, user?.id);
+      // Para otros tipos, usar el submit normal
+      const result = await config.submit(formData);
       if (result) {
         toast.success("Datos guardados correctamente");
         await refreshData();
       } else {
         toast.error("Error al guardar los datos");
       }
-      return;
-    }
-    
-    // Para otros tipos, usar el submit normal
-    const result = await config.submit(formData);
-    if (result) {
-      toast.success("Datos guardados correctamente");
-      await refreshData();
-    } else {
-      toast.error("Error al guardar los datos");
+    } catch (error: any) {
+      console.error("Error al guardar:", error);
+      // Mostrar el mensaje de error específico si existe, sino un mensaje genérico
+      toast.error(error?.message || "Error al guardar los datos");
     }
   };
 

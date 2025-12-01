@@ -14,10 +14,15 @@ export const colorConfig: FormConfig = {
       type: "text",
       label: "Nombre del color",
       required: true,
-      validation: z.string().min(3, "El nombre del color debe tener al menos 3 caracteres")
+      allowNumbers: false, // No permitir números
+      validation: z.string()
+        .min(3, "El nombre del color debe tener al menos 3 caracteres")
+        .regex(/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/, "El nombre del color solo puede contener letras y espacios")
     }
   ],
   schema: z.object({
-    Nombre: z.string().min(3, "El nombre del color debe tener al menos 3 caracteres")
+    Nombre: z.string()
+      .min(3, "El nombre del color debe tener al menos 3 caracteres")
+      .regex(/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/, "El nombre del color solo puede contener letras y espacios")
   })
 };
