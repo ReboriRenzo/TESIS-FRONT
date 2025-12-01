@@ -14,6 +14,37 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "../StatusBadge";
 import { DataTableColumnHeader } from "../DataTable";
+import { coloresPredeterminados } from "@/lib/forms/color.form";
+
+// Función para obtener el código hexadecimal de un color por su nombre
+function obtenerHexColor(nombreColor: string): string {
+    if (!nombreColor) return "#808080"; // Gris por defecto
+    
+    const colorNormalizado = nombreColor.toUpperCase().trim();
+    const colorEncontrado = coloresPredeterminados.find(
+        c => c.value === colorNormalizado || c.label.toUpperCase() === colorNormalizado
+    );
+    
+    return colorEncontrado?.hex || "#808080"; // Si no se encuentra, usar gris
+}
+
+// Función para calcular el brillo de un color y determinar si el texto debe ser claro u oscuro
+function obtenerColorTexto(hexColor: string): string {
+    // Remover el # si existe
+    const hex = hexColor.replace('#', '');
+    
+    // Convertir a RGB
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    
+    // Calcular el brillo relativo (fórmula de luminosidad)
+    // https://www.w3.org/WAI/GL/wiki/Relative_luminance
+    const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    
+    // Si la luminancia es mayor a 0.5, usar texto oscuro, sino texto claro
+    return luminancia > 0.5 ? "#000000" : "#FFFFFF";
+}
 
 export const columns = (onEdit?: (car: any) => void, userRole?: string): ColumnDef<any>[] => [
     {
@@ -90,7 +121,26 @@ export const columns = (onEdit?: (car: any) => void, userRole?: string): ColumnD
         header: "Color",
         cell: ({ row }) => {
             const car = row.original;
-            return car.Aut_Color ? <Badge variant="default">{car.Aut_Color.Nombre}</Badge> : <span className="text-muted-foreground">Sin color</span>;
+            if (!car.Aut_Color) {
+                return <span className="text-muted-foreground">Sin color</span>;
+            }
+            
+            const nombreColor = car.Aut_Color.Nombre;
+            const hexColor = obtenerHexColor(nombreColor);
+            const colorTexto = obtenerColorTexto(hexColor);
+            
+            return (
+                <Badge 
+                    variant="default"
+                    style={{
+                        backgroundColor: hexColor,
+                        color: colorTexto,
+                        border: `1px solid ${colorTexto === "#FFFFFF" ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.2)"}`,
+                    }}
+                >
+                    {nombreColor}
+                </Badge>
+            );
         },
     },
     {

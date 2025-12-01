@@ -1,5 +1,4 @@
 import { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -7,11 +6,14 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Car, MoreHorizontal, Calendar, Settings, Fuel, Gauge, Wrench } from "lucide-react";
-import { Eye, Pencil, Power } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-export const columns = (userPermissions?: any[], setSelectedModel?: (model: any) => void): ColumnDef<any>[] => [
+export const columns = (
+    onEdit?: (model: any) => void,
+    onView?: (model: any) => void
+): ColumnDef<any>[] => [
     {
         accessorKey: "Nombre",
         header: "Modelo",
@@ -30,13 +32,29 @@ export const columns = (userPermissions?: any[], setSelectedModel?: (model: any)
         header: "Año",
         cell: ({ row }) => {
             const model = row.original;
-            return model.Año ? (
+            if (!model.Año) {
+                return <span className="text-muted-foreground">Sin año</span>;
+            }
+            
+            // Manejar el año de forma segura sin problemas de zona horaria
+            let año: number;
+            if (typeof model.Año === 'string') {
+                // Si es un string ISO, extraer el año directamente o usar UTC
+                const fecha = new Date(model.Año);
+                año = fecha.getUTCFullYear();
+            } else if (model.Año instanceof Date) {
+                año = model.Año.getFullYear();
+            } else {
+                // Si es un número o algo más, intentar extraer el año
+                const fecha = new Date(model.Año);
+                año = fecha.getUTCFullYear();
+            }
+            
+            return (
                 <div className="flex items-center space-x-1">
                     <Calendar className="h-3 w-3 mr-2" />
-                    {new Date(model.Año).getFullYear()}
+                    {año}
                 </div>
-            ) : (
-                <span className="text-muted-foreground">Sin año</span>
             );
         },
     },
@@ -154,7 +172,6 @@ export const columns = (userPermissions?: any[], setSelectedModel?: (model: any)
         id: "actions",
         cell: ({ row }) => {
             const model = row.original;
-            const isActive = model.isActive ?? true;
 
             return (
                 <DropdownMenu>
@@ -165,28 +182,24 @@ export const columns = (userPermissions?: any[], setSelectedModel?: (model: any)
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                            <Link href={`/modelo/${model.ID}`} className="flex items-center">
+                        {onView && (
+                            <DropdownMenuItem 
+                                onClick={() => onView(model)}
+                                className="flex items-center cursor-pointer"
+                            >
                                 <Eye className="h-4 w-4 mr-2" />
                                 Ver modelo
-                            </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                            <Link href={`/modelo/edit/${model.ID}`} className="flex items-center">
+                            </DropdownMenuItem>
+                        )}
+                        {onEdit && (
+                            <DropdownMenuItem 
+                                onClick={() => onEdit(model)}
+                                className="flex items-center cursor-pointer"
+                            >
                                 <Pencil className="h-4 w-4 mr-2" />
                                 Editar
-                            </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => {
-                                // Aquí irá la lógica para activar/desactivar
-                                console.log(`Cambiar estado de modelo ${model.ID} a ${!isActive}`);
-                            }}
-                            className="flex items-center"
-                        >
-                            <Power className="h-4 w-4 mr-2" />
-                            {isActive ? "Desactivar" : "Activar"}
-                        </DropdownMenuItem>
+                            </DropdownMenuItem>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             );

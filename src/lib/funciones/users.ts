@@ -25,6 +25,19 @@ export async function insertarUsuarios(user: UserCreate): Promise<User> {
     throw new Error("El email proporcionado no tiene un formato válido. Por favor, verifique el email.");
   }
 
+  // Verificar si el usuario ya existe en la tabla users (por email)
+  const { data: usuariosExistentes, error: errorBusqueda } = await supabase
+    .from("users")
+    .select("id, email")
+    .ilike("email", normalizedEmail);
+
+  if (errorBusqueda) {
+    console.error("Error al buscar usuarios existentes:", errorBusqueda.message);
+    // Continuar con la creación si hay un error en la búsqueda
+  } else if (usuariosExistentes && usuariosExistentes.length > 0) {
+    throw new Error(`Ya existe un usuario con el email "${normalizedEmail}". Por favor, use un email diferente.`);
+  }
+
   console.log("Intentando crear usuario con email:", normalizedEmail);
 
   // Intentar usar el cliente de administración si está disponible
@@ -586,6 +599,108 @@ export async function cambiarContraseña(password: string): Promise<void> {
   if (error) {
     throw new Error("Error cambiando contraseña: " + error.message);
   }
+}
+
+// Actualizar usuario completo (para administradores)
+export async function actualizarUsuario(
+  id: string,
+  datos: { name: string; lastname: string; email: string; role: string },
+  usuarioActualId?: string
+): Promise<User> {
+  const userData = convertirCamposDeTextoAMayusculas(datos);
+  const displayName = userData.name + " " + userData.lastname;
+  
+  // Normalizar el email
+  const normalizedEmail = datos.email.trim().toLowerCase();
+  
+  // Verificar si el email ya existe en otro usuario
+  const { data: usuariosExistentes, error: errorBusqueda } = await supabase
+    .from("users")
+    .select("id, email")
+    .ilike("email", normalizedEmail)
+    .neq("id", id);
+
+  if (errorBusqueda) {
+    console.error("Error al buscar usuarios existentes:", errorBusqueda.message);
+    throw errorBusqueda;
+  }
+
+  if (usuariosExistentes && usuariosExistentes.length > 0) {
+    throw new Error(`Ya existe un usuario con el email "${normalizedEmail}". Por favor, use un email diferente.`);
+  }
+
+  // Obtener datos anteriores para el registro de auditoría
+  const usuarioAnterior = await obtenerUsuarioPorId(id);
+
+  // Actualizar en la tabla users
+  const { data, error } = await supabase
+    .from("users")
+    .update({
+      name: userData.name,
+      lastname: userData.lastname,
+      display_name: displayName,
+      email: normalizedEmail,
+      role: datos.role,
+    })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error actualizando usuario: " + error.message);
+  }
+
+  // Actualizar email en auth.users si está disponible el service role key
+  const serviceRoleKey = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;
+  if (serviceRoleKey && normalizedEmail !== usuarioAnterior.email) {
+    try {
+      const { createClient } = await import("@supabase/supabase-js");
+      const supabaseAdmin = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        serviceRoleKey
+      );
+      
+      await supabaseAdmin.auth.admin.updateUserById(id, {
+        email: normalizedEmail,
+      });
+    } catch (authError) {
+      console.warn("No se pudo actualizar el email en auth.users:", authError);
+      // No fallar la operación principal si falla la actualización en auth
+    }
+  }
+
+  // Registrar en auditoría si se proporciona el ID del usuario que hace el cambio
+  if (usuarioActualId) {
+    try {
+      const { registrarAccion } = await import("@/lib/utils/auditoria");
+      const cambios: string[] = [];
+      
+      if (usuarioAnterior.name !== userData.name) {
+        cambios.push(`Nombre: "${usuarioAnterior.name}" → "${userData.name}"`);
+      }
+      if (usuarioAnterior.lastname !== userData.lastname) {
+        cambios.push(`Apellido: "${usuarioAnterior.lastname}" → "${userData.lastname}"`);
+      }
+      if (usuarioAnterior.email !== normalizedEmail) {
+        cambios.push(`Email: "${usuarioAnterior.email}" → "${normalizedEmail}"`);
+      }
+      if (usuarioAnterior.role !== datos.role) {
+        cambios.push(`Rol: "${usuarioAnterior.role}" → "${datos.role}"`);
+      }
+      
+      if (cambios.length > 0) {
+        await registrarAccion(
+          usuarioActualId,
+          `Actualizó información del usuario ${usuarioAnterior.email || id}: ${cambios.join(", ")}`
+        );
+      }
+    } catch (auditError) {
+      // No fallar la operación principal si falla el registro de auditoría
+      console.error("Error registrando en auditoría:", auditError);
+    }
+  }
+
+  return data as User;
 }
 
 // Activar/Desactivar usuario

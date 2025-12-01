@@ -244,10 +244,12 @@ export default function AuditoriaPage() {
   };
 
   const handleLimpiarFiltros = () => {
+    // Limpiar todos los campos de filtro
     setFiltroNombreUsuario("");
     setFiltroRol("");
     setFiltroFechaInicio("");
     setFiltroFechaFin("");
+    // Limpiar los filtros aplicados para que se recarguen todos los datos
     setFiltrosAplicados({});
   };
 
@@ -281,7 +283,11 @@ export default function AuditoriaPage() {
             {/* Filtro por Rol */}
             <div className="space-y-2">
               <Label htmlFor="filtro-rol">Rol</Label>
-              <Select value={filtroRol || undefined} onValueChange={(value) => setFiltroRol(value || "")}>
+              <Select 
+                key={filtroRol || "empty-rol"} // Forzar re-render cuando se limpia
+                value={filtroRol || undefined} 
+                onValueChange={(value) => setFiltroRol(value || "")}
+              >
                 <SelectTrigger id="filtro-rol">
                   <SelectValue placeholder="Todos los roles" />
                 </SelectTrigger>

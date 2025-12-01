@@ -1,19 +1,20 @@
+"use client";
+
 import { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MapPin, MoreHorizontal, User } from "lucide-react";
-import { Eye, Pencil, Power, Phone, Mail, Calendar } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { MapPin, MoreHorizontal, User, Phone, Mail } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-//import { hasPermission } from "@/lib/utils/permissions";
-
-    export const columns = (): ColumnDef<any>[] => [
+export const columns = (
+    onEdit?: (provider: any) => void,
+    onDelete?: (provider: any) => void
+): ColumnDef<any>[] => [
     {
         accessorKey: "Nombre",
         header: "Nombre",
@@ -56,6 +57,43 @@ import { Button } from "@/components/ui/button";
                 <Mail className="h-3 w-3 mr-2" />
                 {provider.Email}
             </div>;
+        },
+    },
+    {
+        id: "actions",
+        cell: ({ row }) => {
+            const provider = row.original;
+            
+            return (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        {onEdit && (
+                            <DropdownMenuItem 
+                                onClick={() => onEdit(provider)}
+                                className="flex items-center cursor-pointer"
+                            >
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Editar
+                            </DropdownMenuItem>
+                        )}
+                        {onDelete && (
+                            <DropdownMenuItem 
+                                onClick={() => onDelete(provider)}
+                                className="flex items-center cursor-pointer text-destructive focus:text-destructive"
+                            >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Eliminar
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            );
         },
     },
 ];

@@ -5,7 +5,9 @@ import { FormConfig } from "./types";
 
 // Esquema de validación
 export const marcaSchema = z.object({
-  Nombre: z.string().min(1, "El nombre es requerido"),
+  Nombre: z.string()
+    .min(1, "El nombre es requerido")
+    .regex(/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/, "El nombre de la marca solo puede contener letras y espacios"),
 });
 
 // Configuración del formulario
@@ -18,7 +20,14 @@ export const marcaConfig = async (): Promise<FormConfig> => {
     submitText: "Guardar Marca",
     schema: marcaSchema,
     fields: [
-      { name: "Nombre", label: "Nombre", type: "text", required: true }
+      { 
+        name: "Nombre", 
+        label: "Nombre", 
+        type: "text", 
+        required: true,
+        allowNumbers: false, // No permitir números
+        allowSpecialChars: false // No permitir caracteres especiales
+      }
     ],
   };
 };

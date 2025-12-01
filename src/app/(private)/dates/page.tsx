@@ -134,72 +134,83 @@ export default function DatesPage() {
             <CardTitle>Filtros de Búsqueda</CardTitle>
         </CardHeader>
         <CardContent>
-            <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex flex-col gap-2">
-                    <Label>Fecha Desde</Label>
-                    <DatePicker
-                        label=""
-                        value={fechaDesde}
-                        onChange={(date: Date | undefined) => {
-                            if (date) {
-                                setFechaDesde(date);
-                            }
-                        }}
-                    />
-                </div>
+            <div className="space-y-4">
+                {/* Fila 1: Fechas */}
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <div className="flex flex-col gap-2 flex-1">
+                        <Label>Fecha Desde</Label>
+                        <DatePicker
+                            label=""
+                            value={fechaDesde}
+                            onChange={(date: Date | undefined) => {
+                                if (date) {
+                                    setFechaDesde(date);
+                                }
+                            }}
+                        />
+                    </div>
 
-                <div className="flex flex-col gap-3">
-                    <Label>Fecha Hasta</Label>
-                    <DatePicker
-                        label=""
-                        value={fechaHasta}
-                        onChange={(date: Date | undefined) => {
-                            if (date) {
-                                setFechaHasta(date);
-                            }
-                        }}
-                    />
-                </div>
-
-                <div className="flex flex-col gap-3 w-full">   
-                    <Label className="px-3">Estados</Label>
-                    <div className="flex flex-wrap gap-3 px-3 items-center">
-                        <Button
-                            variant={estadosSeleccionados.includes(1) ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => handleEstadoChange("1")}
-                        >
-                            Programada
-                        </Button>
-                        <Button
-                            variant={estadosSeleccionados.includes(2) ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => handleEstadoChange("2")}
-                        >
-                            Cancelada
-                        </Button>
-                        <Button
-                            variant={estadosSeleccionados.includes(3) ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => handleEstadoChange("3")}
-                        >
-                            Realizada
-                        </Button>
-                        <Button
-                            variant={estadosSeleccionados.includes(4) ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => handleEstadoChange("4")}
-                        >
-                            Reservada
-                        </Button>
+                    <div className="flex flex-col gap-2 flex-1">
+                        <Label>Fecha Hasta</Label>
+                        <DatePicker
+                            label=""
+                            value={fechaHasta}
+                            onChange={(date: Date | undefined) => {
+                                if (date) {
+                                    // Asegurar que la fecha hasta tenga las horas al final del día
+                                    const fechaConHora = new Date(date);
+                                    fechaConHora.setHours(23, 59, 59, 999);
+                                    setFechaHasta(fechaConHora);
+                                } else {
+                                    setFechaHasta(undefined);
+                                }
+                            }}
+                        />
                     </div>
                 </div>
-                
-                <div className="flex justify-end items-end">
-                    <Button onClick={handleBuscar} disabled={isLoading}>
-                        <Search />
-                        Buscar
-                    </Button>
+
+                {/* Fila 2: Estados y Botón Buscar */}
+                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                    <div className="flex flex-col gap-2 flex-1">
+                        <Label>Estados</Label>
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                variant={estadosSeleccionados.includes(1) ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => handleEstadoChange("1")}
+                            >
+                                Programada
+                            </Button>
+                            <Button
+                                variant={estadosSeleccionados.includes(2) ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => handleEstadoChange("2")}
+                            >
+                                Cancelada
+                            </Button>
+                            <Button
+                                variant={estadosSeleccionados.includes(3) ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => handleEstadoChange("3")}
+                            >
+                                Realizada
+                            </Button>
+                            <Button
+                                variant={estadosSeleccionados.includes(4) ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => handleEstadoChange("4")}
+                            >
+                                Reservada
+                            </Button>
+                        </div>
+                    </div>
+                    
+                    <div className="flex-shrink-0">
+                        <Button onClick={handleBuscar} disabled={isLoading}>
+                            <Search className="h-4 w-4 mr-2" />
+                            Buscar
+                        </Button>
+                    </div>
                 </div>
             </div>
         </CardContent>

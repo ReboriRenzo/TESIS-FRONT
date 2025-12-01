@@ -165,8 +165,8 @@ export default function DynamicForm({
       console.error("=== DynamicForm: Error en handleFormSubmit ===");
       console.error("Error:", error);
       console.error("Error message:", error?.message);
-      console.error("Error stack:", error?.stack);
-      throw error; // Re-lanzar el error para que se maneje en el componente padre
+      // No re-lanzar el error, ya que el componente padre (handleSubmit) lo maneja
+      // El error ya fue manejado en el componente padre con toast
     }
   };
 
@@ -181,6 +181,31 @@ export default function DynamicForm({
       case 'number':
       case 'date':
       case 'time':
+        // Handler para prevenir entrada de números cuando allowNumbers es false
+        // y para prevenir caracteres especiales cuando allowSpecialChars es false
+        const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+          if (type === 'text') {
+            // Bloquear números si allowNumbers es false
+            if (field.allowNumbers === false) {
+              const isControlKey = e.ctrlKey || e.metaKey || e.altKey || 
+                                   ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key);
+              if (!isControlKey && e.key.length === 1 && /[0-9]/.test(e.key)) {
+                e.preventDefault();
+              }
+            }
+            
+            // Bloquear caracteres especiales si allowSpecialChars es false
+            if (field.allowSpecialChars === false) {
+              const isControlKey = e.ctrlKey || e.metaKey || e.altKey || 
+                                   ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Space'].includes(e.key);
+              // Permitir letras, números, espacios y caracteres acentuados
+              if (!isControlKey && e.key.length === 1 && !/^[A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s]$/.test(e.key)) {
+                e.preventDefault();
+              }
+            }
+          }
+        };
+        
         return (
           <div className="space-y-2">
             <Label htmlFor={name}>{label}{required && ' *'}</Label>
@@ -190,6 +215,8 @@ export default function DynamicForm({
               {...register(name)}
               className={cn(error && 'border-red-500')}
               readOnly={field.readOnly}
+              onKeyDown={handleKeyDown}
+              step={field.step} // Para permitir decimales en campos numéricos
             />
             {error && <p className="text-sm text-red-500">{error}</p>}
             {description && <p className="text-sm text-gray-500">{description}</p>}
@@ -217,11 +244,32 @@ export default function DynamicForm({
         const currentValue = watch(name);
         const fieldValue = currentValue || field.defaultValue || '';
         
+        // Sincronización especial para colores predeterminados
+        const handleColorSelectChange = (value: string) => {
+          setValue(name, value);
+          
+          // Si es el campo ColorPredeterminado, actualizar el nombre automáticamente
+          if (name === 'ColorPredeterminado' && value) {
+            setValue('Nombre', value);
+            
+            // También actualizar el color personalizado si existe el color en la lista
+            try {
+              const { coloresPredeterminados } = require('@/lib/forms/color.form');
+              const colorSeleccionado = coloresPredeterminados.find((c: any) => c.value === value);
+              if (colorSeleccionado) {
+                setValue('ColorPersonalizado', colorSeleccionado.hex);
+              }
+            } catch (e) {
+              // Ignorar si no se puede importar
+            }
+          }
+        };
+        
         return (
           <div className="space-y-2">
             <Label htmlFor={name}>{label}{required && ' *'}</Label>
             <Select
-              onValueChange={(value) => setValue(name, value)}
+              onValueChange={name === 'ColorPredeterminado' ? handleColorSelectChange : (value) => setValue(name, value)}
               value={fieldValue}
               defaultValue={field.defaultValue}
               disabled={isDisabled || field.disabled}
@@ -231,11 +279,13 @@ export default function DynamicForm({
               </SelectTrigger>
               <SelectContent>
                 {fieldOptions.length > 0 ? (
-                  fieldOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))
+                  fieldOptions
+                    .filter(option => option.value !== "" && option.value !== undefined) // Filtrar valores vacíos
+                    .map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))
                 ) : (
                   <SelectItem value="no-options" disabled>
                     {isDisabled ? "Seleccione primero la marca" : "No hay opciones disponibles"}
@@ -243,6 +293,43 @@ export default function DynamicForm({
                 )}
               </SelectContent>
             </Select>
+            {error && <p className="text-sm text-red-500">{error}</p>}
+            {description && <p className="text-sm text-gray-500">{description}</p>}
+          </div>
+        );
+
+      case 'color':
+        const colorValue = watch(name) || '#000000';
+        const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+          const newColor = e.target.value;
+          setValue(name, newColor);
+          
+          // Si es el campo ColorPersonalizado y no hay un color predeterminado seleccionado,
+          // no actualizar el nombre automáticamente (dejar que el usuario lo ingrese)
+        };
+        
+        return (
+          <div className="space-y-2">
+            <Label htmlFor={name}>{label}{required && ' *'}</Label>
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <Input
+                  id={name}
+                  type="color"
+                  {...register(name)}
+                  onChange={handleColorChange}
+                  className={cn(error && 'border-red-500', 'h-12 w-20 cursor-pointer')}
+                  style={{ padding: '2px' }}
+                />
+              </div>
+              <Input
+                type="text"
+                value={colorValue.toUpperCase()}
+                readOnly
+                className="flex-1 font-mono text-sm"
+                placeholder="#000000"
+              />
+            </div>
             {error && <p className="text-sm text-red-500">{error}</p>}
             {description && <p className="text-sm text-gray-500">{description}</p>}
           </div>

@@ -223,6 +223,66 @@ export default function DatePage() {
             toast.error("Error al cancelar la cita");
         }
     }
+
+    const handleCancelCita = async () => {
+        try {
+            if (!date || !id) {
+                toast.error("Error: No se pudo obtener la información de la cita");
+                return;
+            }
+
+            // Actualizar el estado de la cita a "Cancelada" (2)
+            await updateStatusDate(Number(id), 2);
+            
+            // Registrar en auditoría
+            if (user?.id) {
+                try {
+                    await registrarAccion(
+                        user.id,
+                        `Canceló la cita ID ${id} del cliente ${date.Clientes?.Nombre || 'N/A'} ${date.Clientes?.Apellido || ''}`
+                    );
+                } catch (auditError) {
+                    console.error("Error registrando en auditoría:", auditError);
+                }
+            }
+            
+            toast.success("Cita cancelada exitosamente");
+            await getDate();
+        } catch (error: any) {
+            console.error("Error al cancelar la cita:", error);
+            toast.error(error.message || "Error al cancelar la cita");
+        }
+    }
+
+    const handleFinalizarCita = async () => {
+        try {
+            if (!date || !id) {
+                toast.error("Error: No se pudo obtener la información de la cita");
+                return;
+            }
+
+            // Actualizar el estado de la cita a "Realizada" (3)
+            await updateStatusDate(Number(id), 3);
+            
+            // Registrar en auditoría
+            if (user?.id) {
+                try {
+                    await registrarAccion(
+                        user.id,
+                        `Finalizó la cita ID ${id} del cliente ${date.Clientes?.Nombre || 'N/A'} ${date.Clientes?.Apellido || ''}`
+                    );
+                } catch (auditError) {
+                    console.error("Error registrando en auditoría:", auditError);
+                }
+            }
+            
+            toast.success("Cita finalizada exitosamente");
+            await getDate();
+        } catch (error: any) {
+            console.error("Error al finalizar la cita:", error);
+            toast.error(error.message || "Error al finalizar la cita");
+        }
+    }
     
     return (
         <div className="flex flex-col gap-2 space-y-2 container mx-auto p-20 max-w-7xl w-6/7">
@@ -268,13 +328,29 @@ export default function DatePage() {
                     </div>
                 </CardContent>
                 <CardFooter className="flex flex-row gap-2 justify-between">
-                    <Button variant="destructive" size="sm" disabled={date?.Estado === 3}><Trash className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 2)}/> Cancelar cita</Button>
+                    <Button 
+                        variant="destructive" 
+                        size="sm" 
+                        disabled={date?.Estado === 3 || date?.Estado === 2}
+                        onClick={handleCancelCita}
+                    >
+                        <Trash className="h-3 w-3 mr-2" />
+                        Cancelar cita
+                    </Button>
                     <div className="flex flex-row gap-2">
-                        <Button variant="default" size="sm" disabled={date?.Estado === 3}><Check className="h-3 w-3 mr-2" onClick={() => updateStatusDate(Number(id), 3)}/> Finalizar cita</Button>
                         <Button 
                             variant="default" 
                             size="sm" 
-                            disabled={car?.ID_Estado === 4 || car?.ID_Estado === 5 || date?.Estado === 3 || date?.Estado === 4}
+                            disabled={date?.Estado === 3 || date?.Estado === 2}
+                            onClick={handleFinalizarCita}
+                        >
+                            <Check className="h-3 w-3 mr-2" />
+                            Finalizar cita
+                        </Button>
+                        <Button 
+                            variant="default" 
+                            size="sm" 
+                            disabled={car?.ID_Estado === 4 || car?.ID_Estado === 5 || date?.Estado === 2 || date?.Estado === 3 || date?.Estado === 4}
                             onClick={() => {
                                 setBookSale(true); 
                                 setMakeSale(false);
@@ -289,7 +365,7 @@ export default function DatePage() {
                         <Button 
                             variant="default" 
                             size="sm" 
-                            disabled={car?.ID_Estado === 5 || date?.Estado === 3}
+                            disabled={car?.ID_Estado === 5 || date?.Estado === 2 || date?.Estado === 3}
                             onClick={() => {setBookSale(false); setMakeSale(true)}}
                         >
                             <DollarSign className="h-3 w-3 mr-2" /> Concretar venta

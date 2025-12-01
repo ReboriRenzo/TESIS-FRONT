@@ -16,15 +16,32 @@ export const modeloConfig = async (): Promise<FormConfig> => {
     z.boolean()
   );
 
+  // Generar opciones de años (últimos 50 años hasta el año actual)
+  const currentYear = new Date().getFullYear();
+  const startYear = currentYear - 50;
+  const yearOptions = Array.from({ length: 51 }, (_, i) => {
+    const year = startYear + i;
+    return { label: String(year), value: String(year) };
+  }).reverse();
+
   const schema = z.object({
-    Nombre: z.string().min(1, "El nombre es requerido"),
-    // 🟢 CORRECCIÓN: Quitamos el objeto de configuración que causaba el error de tipos.
-    // z.coerce.date() por defecto marcará error si el valor no es una fecha válida.
-    Año: z.coerce.date(), 
+    Nombre: z.string()
+      .min(1, "El nombre es requerido")
+      .regex(/^[A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s]+$/, "El nombre no puede contener caracteres especiales"),
+    Año: z.string().min(1, "Seleccione un año").transform((val) => {
+      // Crear una fecha con el año seleccionado (1 de enero de ese año) usando UTC
+      // para evitar problemas de zona horaria
+      const año = Number(val);
+      return new Date(Date.UTC(año, 0, 1));
+    }), 
     ID_Marca: z.string().min(1, "Seleccione una marca"),
     Transmision: booleanTransform,
     Tipo_Motor: booleanTransform,
-    Cilindrada: z.preprocess((val) => Number(val), z.number().nonnegative()),
+    Cilindrada: z.preprocess((val) => {
+      // Permitir números con punto decimal
+      const num = typeof val === 'string' ? parseFloat(val.replace(',', '.')) : Number(val);
+      return isNaN(num) ? 0 : num;
+    }, z.number().nonnegative()),
     Frenos_Delanteros: booleanTransform,
     Frenos_Traseros: booleanTransform,
     Suspencion_Delantera: booleanTransform,
@@ -40,8 +57,20 @@ export const modeloConfig = async (): Promise<FormConfig> => {
     submitText: "Guardar Modelo",
     schema,
     fields: [
-      { name: "Nombre", label: "Nombre", type: "text", required: true },
-      { name: "Año", label: "Año (YYYY)", type: "date", required: true },
+      { 
+        name: "Nombre", 
+        label: "Nombre", 
+        type: "text", 
+        required: true,
+        allowSpecialChars: false // Bloquear caracteres especiales
+      },
+      { 
+        name: "Año", 
+        label: "Año", 
+        type: "select", 
+        options: yearOptions, 
+        required: true 
+      },
       { name: "ID_Marca", label: "Marca", type: "select", options: marcaOptions, required: true },
 
       {
@@ -64,7 +93,14 @@ export const modeloConfig = async (): Promise<FormConfig> => {
         ],
         required: true
       },
-      { name: "Cilindrada", label: "Cilindrada (cc)", type: "number", required: true },
+      { 
+        name: "Cilindrada", 
+        label: "Cilindrada (cc)", 
+        type: "number", 
+        required: true,
+        step: "0.1", // Permitir decimales
+        allowDecimals: true
+      },
       {
         name: "Frenos_Delanteros",
         label: "Frenos delanteros ABS?",

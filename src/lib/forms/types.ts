@@ -18,12 +18,7 @@ export type FieldType =
   | 'tag-input'
   | 'password'
   | 'email'
-  | 'number'
-  | 'select'
-  | 'multiselect'
-  | 'checkbox'
-  | 'radio'
-  | 'password'
+  | 'color'
   | 'group'
 
 export interface FieldOption {
@@ -49,6 +44,10 @@ export interface Field {
   readOnly?: boolean;
   dependsOn?: string; // Campo del que depende este campo
   loadOptions?: (dependentValue: string) => Promise<FieldOption[]>; // Función para cargar opciones dinámicamente
+  allowNumbers?: boolean; // Si es false, no permite números en la entrada
+  allowSpecialChars?: boolean; // Si es false, no permite caracteres especiales
+  allowDecimals?: boolean; // Si es true, permite decimales en campos numéricos
+  step?: string; // Step para campos numéricos (ej: "0.1" para decimales)
 }
 
 export interface FormConfig {
