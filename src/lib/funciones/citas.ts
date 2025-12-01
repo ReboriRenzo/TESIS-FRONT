@@ -70,7 +70,7 @@ export async function getDatesByFilters(filtros: {
         query = query.eq("ID_Automotores", filtros.vehiculoId);
     }
 
-    query = query.order("Fecha_Cita", { ascending: true });
+    query = query.order("ID", { ascending: false });
 
     const { data, error } = await query;
 
@@ -128,7 +128,7 @@ export const getDateByCarId = async (id: number): Promise<Citas[]> => {
     .from("Citas")
     .select("*, Clientes ( * ), Automotores ( * )")
     .eq("ID_Automotores", id)
-    .order("Fecha_Cita", { ascending: true });
+    .order("ID", { ascending: false });
     if (error) {
         throw new Error("Error obteniendo citas: " + error.message);
     }

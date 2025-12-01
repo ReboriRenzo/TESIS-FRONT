@@ -14,20 +14,20 @@ export const LegalAssessmentsItem = ({ assessment, variant, onClick, onDelete }:
     return (
         <Item variant={variant}>
             <ItemHeader>
-                <ItemTitle>{assessment.title}</ItemTitle>
+                <ItemTitle className="dark:text-white text-gray-900">{assessment.title}</ItemTitle>
             </ItemHeader>
             <ItemContent className="flex items-center flex-row gap-2 justify-between">
                 <div className="flex items-center gap-2">
-                    <ItemMedia variant="icon" className="bg-neutral-100">
+                    <ItemMedia variant="icon" className="dark:bg-gray-700 bg-gray-100">
                         {
                             assessment.link ? <CircleCheck stroke="green" /> : <CircleX stroke="red" />
                         }
                     </ItemMedia>
-                    <ItemDescription>
+                    <ItemDescription className="dark:text-gray-300 text-gray-600">
                         {assessment.link ? (
                             // 🟢 CORRECCIÓN: Usamos 'span' en lugar de 'div' para evitar error de hidratación (div dentro de p)
                             <span className="flex items-center gap-2 justify-between w-full">
-                                <Button variant="link" className="p-0 h-auto font-normal" onClick={()=>{window.open(assessment.link, '_blank')}}>
+                                <Button variant="link" className="p-0 h-auto font-normal dark:text-gray-200 text-gray-700 dark:hover:text-white hover:text-gray-900" onClick={()=>{window.open(assessment.link, '_blank')}}>
                                     <FileIcon className="h-3 w-3 mr-2" /> Ver archivo
                                 </Button>
                             </span>

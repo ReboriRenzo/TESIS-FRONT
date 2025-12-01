@@ -85,7 +85,7 @@ const columns: ColumnDef<Auditoria>[] = [
       }
       const rolLabels: Record<string, string> = {
         ADMIN: "Administrador",
-        VENTAS: "Vendedor",
+        VENTAS: "Vendedor/Comprador",
         MECANICO: "Mecánico",
         GESTOR: "Gestor",
         RRHH: "Recursos Humanos",
@@ -99,6 +99,14 @@ const columns: ColumnDef<Auditoria>[] = [
         RRHH: "outline",
       };
 
+      const rolClassName: Record<string, string> = {
+        ADMIN: "bg-red-200 text-red-800 hover:bg-red-300 border-red-300", // Rojo suave
+        VENTAS: "bg-blue-200 text-blue-800 hover:bg-blue-300 border-blue-300", // Azul suave
+        MECANICO: "bg-orange-200 text-orange-800 hover:bg-orange-300 border-orange-300", // Naranja suave
+        GESTOR: "bg-green-200 text-green-800 hover:bg-green-300 border-green-300", // Verde suave
+        RRHH: "bg-purple-200 text-purple-800 hover:bg-purple-300 border-purple-300", // Púrpura suave
+      };
+
       return (
         <div className="flex flex-col">
           <span className="font-medium">
@@ -106,7 +114,10 @@ const columns: ColumnDef<Auditoria>[] = [
           </span>
           <span className="text-sm text-muted-foreground">{usuario.email}</span>
           {usuario.role && (
-            <Badge variant={rolVariant[usuario.role] || "outline"} className="w-fit mt-1">
+            <Badge 
+              variant={rolVariant[usuario.role] || "outline"} 
+              className={`w-fit mt-1 ${rolClassName[usuario.role] || ""}`}
+            >
               {rolLabels[usuario.role] || usuario.role}
             </Badge>
           )}

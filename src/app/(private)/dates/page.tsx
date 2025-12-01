@@ -115,7 +115,7 @@ export default function DatesPage() {
       {canCreateCita && (
         <Accordion type="single" collapsible>
           <AccordionItem value="item-1">
-            <AccordionTrigger className="text-md font-bold bg-neutral-200 p-3 mb-5 border-neutral-300">
+            <AccordionTrigger className="text-md font-bold dark:bg-gray-800 bg-gray-100 dark:text-white text-gray-900 p-3 mb-5 dark:border-gray-700 border-gray-300 dark:hover:bg-gray-700 hover:bg-gray-200">
               Crear Nueva Cita
             </AccordionTrigger>
             <AccordionContent>
@@ -129,11 +129,11 @@ export default function DatesPage() {
         </Accordion>
       )}
       
-    <Card>
+      <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
         <CardHeader>
-            <CardTitle>Filtros de Búsqueda</CardTitle>
+            <CardTitle className="dark:text-white text-gray-900">Filtros de Búsqueda</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="dark:text-gray-100 text-gray-900">
             <div className="space-y-4">
                 {/* Fila 1: Fechas */}
                 <div className="flex flex-col sm:flex-row gap-4">
@@ -178,6 +178,7 @@ export default function DatesPage() {
                                 variant={estadosSeleccionados.includes(1) ? "default" : "outline"}
                                 size="sm"
                                 onClick={() => handleEstadoChange("1")}
+                                className={estadosSeleccionados.includes(1) ? "dark:bg-red-600 bg-gray-900 text-white dark:hover:bg-red-700 hover:bg-gray-800" : ""}
                             >
                                 Programada
                             </Button>
@@ -185,6 +186,7 @@ export default function DatesPage() {
                                 variant={estadosSeleccionados.includes(2) ? "default" : "outline"}
                                 size="sm"
                                 onClick={() => handleEstadoChange("2")}
+                                className={estadosSeleccionados.includes(2) ? "dark:bg-red-600 bg-gray-900 text-white dark:hover:bg-red-700 hover:bg-gray-800" : ""}
                             >
                                 Cancelada
                             </Button>
@@ -192,6 +194,7 @@ export default function DatesPage() {
                                 variant={estadosSeleccionados.includes(3) ? "default" : "outline"}
                                 size="sm"
                                 onClick={() => handleEstadoChange("3")}
+                                className={estadosSeleccionados.includes(3) ? "dark:bg-red-600 bg-gray-900 text-white dark:hover:bg-red-700 hover:bg-gray-800" : ""}
                             >
                                 Realizada
                             </Button>
@@ -199,6 +202,7 @@ export default function DatesPage() {
                                 variant={estadosSeleccionados.includes(4) ? "default" : "outline"}
                                 size="sm"
                                 onClick={() => handleEstadoChange("4")}
+                                className={estadosSeleccionados.includes(4) ? "dark:bg-red-600 bg-gray-900 text-white dark:hover:bg-red-700 hover:bg-gray-800" : ""}
                             >
                                 Reservada
                             </Button>
@@ -206,7 +210,11 @@ export default function DatesPage() {
                     </div>
                     
                     <div className="flex-shrink-0">
-                        <Button onClick={handleBuscar} disabled={isLoading}>
+                        <Button 
+                            onClick={handleBuscar} 
+                            disabled={isLoading}
+                            className="dark:bg-red-600 bg-gray-900 text-white dark:hover:bg-red-700 hover:bg-gray-800"
+                        >
                             <Search className="h-4 w-4 mr-2" />
                             Buscar
                         </Button>
@@ -215,9 +223,9 @@ export default function DatesPage() {
             </div>
         </CardContent>
     </Card>
-      <Card>
+      <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
         <CardHeader>
-          <CardTitle>Citas Programadas</CardTitle>
+          <CardTitle className="dark:text-white text-gray-900">Citas Programadas</CardTitle>
         </CardHeader>
         <CardContent>
           {data.length > 0 ? (
@@ -227,7 +235,7 @@ export default function DatesPage() {
               searchKey="Clientes"
             />
           ) : (
-            <p className="text-center text-gray-500 py-4">
+            <p className="text-center dark:text-gray-400 text-gray-600 py-4">
               {isLoading ? "Cargando citas..." : "No hay citas programadas"}
             </p>
           )}

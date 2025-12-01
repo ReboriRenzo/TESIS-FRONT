@@ -106,20 +106,20 @@ export default function TecAssessmentItem({
 
     return (
     <Link href={`/car/${id}/assessments/${idAssessment.toString()}`}>
-        <Item variant="outline" className="col-span-1 hover:bg-accent/50 transition-colors duration-100 cursor-pointer" >
+        <Item variant="outline" className="col-span-1 dark:hover:bg-gray-700 hover:bg-gray-100 transition-colors duration-100 cursor-pointer" >
         <ItemHeader>
-            <ItemTitle>{title}</ItemTitle>
+            <ItemTitle className="dark:text-white text-gray-900">{title}</ItemTitle>
             <Badge variant={result && result.Contenido ? "default" : "destructive"}>
                 {result && result.Contenido ? "Evaluado" : "No evaluado"}
             </Badge>
         </ItemHeader>
         <ItemContent>
-            <ItemDescription>
+            <ItemDescription className="dark:text-gray-300 text-gray-600">
             {description}
             </ItemDescription>
             {result?.Contenido && (
-                <ItemDescription>
-                   <span className="text-md font-bold">Respuestas correctas: {getResultContent()}</span>
+                <ItemDescription className="dark:text-gray-300 text-gray-600">
+                   <span className="text-md font-bold dark:text-white text-gray-900">Respuestas correctas: {getResultContent()}</span>
                 </ItemDescription>
             )}
         </ItemContent>

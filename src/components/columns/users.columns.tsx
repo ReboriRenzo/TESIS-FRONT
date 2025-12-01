@@ -59,16 +59,18 @@ export const columns = (
             
             const getRoleVariant = (role: string | number) => {
                 if (typeof role === 'string') {
-                    switch (role.toLowerCase()) {
-                        case 'admin':
-                        case 'administrador':
-                            return 'destructive';
-                        case 'user':
-                        case 'usuario':
-                            return 'default';
-                        case 'manager':
-                        case 'gerente':
-                            return 'secondary';
+                    const roleUpper = role.toUpperCase();
+                    switch (roleUpper) {
+                        case 'ADMIN':
+                            return 'destructive'; // Rojo
+                        case 'VENTAS':
+                            return 'default'; // Azul (se personalizará con className)
+                        case 'MECANICO':
+                            return 'secondary'; // Gris (se personalizará con className)
+                        case 'GESTOR':
+                            return 'outline'; // Borde (se personalizará con className)
+                        case 'RRHH':
+                            return 'outline'; // Borde (se personalizará con className)
                         default:
                             return 'outline';
                     }
@@ -76,15 +78,46 @@ export const columns = (
                 return 'outline';
             };
 
+            const getRoleClassName = (role: string | number) => {
+                if (typeof role === 'string') {
+                    const roleUpper = role.toUpperCase();
+                    switch (roleUpper) {
+                        case 'ADMIN':
+                            return 'bg-red-200 text-red-800 hover:bg-red-300 border-red-300'; // Rojo suave
+                        case 'VENTAS':
+                            return 'bg-blue-200 text-blue-800 hover:bg-blue-300 border-blue-300'; // Azul suave
+                        case 'MECANICO':
+                            return 'bg-orange-200 text-orange-800 hover:bg-orange-300 border-orange-300'; // Naranja suave
+                        case 'GESTOR':
+                            return 'bg-green-200 text-green-800 hover:bg-green-300 border-green-300'; // Verde suave
+                        case 'RRHH':
+                            return 'bg-purple-200 text-purple-800 hover:bg-purple-300 border-purple-300'; // Púrpura suave
+                        default:
+                            return '';
+                    }
+                }
+                return '';
+            };
+
             const getRoleLabel = (role: string | number) => {
                 if (typeof role === 'string') {
-                    return role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
+                    const roleLabels: Record<string, string> = {
+                        'ADMIN': 'Administrador',
+                        'VENTAS': 'Vendedor/Comprador',
+                        'MECANICO': 'Mecánico',
+                        'GESTOR': 'Gestor',
+                        'RRHH': 'Recursos Humanos',
+                    };
+                    return roleLabels[role.toUpperCase()] || role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
                 }
                 return `Rol ${role}`;
             };
 
             return role ? (
-                <Badge variant={getRoleVariant(role)}>
+                <Badge 
+                    variant={getRoleVariant(role)} 
+                    className={getRoleClassName(role)}
+                >
                     <Shield className="h-3 w-3 mr-1" />
                     {getRoleLabel(role)}
                 </Badge>

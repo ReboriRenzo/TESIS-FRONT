@@ -4,7 +4,7 @@ import { FormConfig } from "./types";
 
 const roles = [
   { label: "Administrador", value: "ADMIN" },
-  { label: "Vendedor", value: "VENTAS" },
+  { label: "Vendedor/Comprador", value: "VENTAS" },
   { label: "Mecánico", value: "MECANICO" },
   { label: "Gestor", value: "GESTOR" }
 ];
