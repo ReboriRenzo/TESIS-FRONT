@@ -236,10 +236,11 @@ export function DataTable<TData, TValue>({
   })
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-5">
-        {/* 4. IMPORTANTE: Quitamos la condición {searchKey && ...} para que siempre se vea */}
-        <div className="flex items-center py-4">
+    <div className="space-y-6 w-full">
+      {/* Barra de filtros y acciones */}
+      <div className="flex items-center justify-between gap-6 px-4 py-3">
+        {/* Búsqueda */}
+        <div className="flex items-center">
           <Input
             placeholder={searchPlaceholder}
             // Usamos el filtro global
@@ -251,7 +252,8 @@ export function DataTable<TData, TValue>({
           />
         </div>
 
-        <div className="flex items-center gap-4">
+        {/* Botones de acción */}
+        <div className="flex items-center gap-3">
           <ExportButton
             data={data}
             columns={columns}
@@ -259,7 +261,7 @@ export function DataTable<TData, TValue>({
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="ml-auto dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-300 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900">
+              <Button variant="outline" size="sm" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-300 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100 dark:hover:text-white hover:text-gray-900">
                 <Settings2 className="mr-2 h-4 w-4" />
                 Columnas
               </Button>
@@ -286,14 +288,20 @@ export function DataTable<TData, TValue>({
           </DropdownMenu>
         </div>
       </div>
-      <div className="rounded-md border dark:border-gray-700 border-gray-200 dark:bg-gray-800 bg-white">
-        <UITable>
+      
+      {/* Tabla */}
+      <div className="rounded-md border dark:border-gray-700 border-gray-200 dark:bg-gray-800 bg-white w-full">
+        <UITable className="w-full">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="dark:border-gray-700 border-gray-200">
                 {headerGroup.headers.map((header) => {
+                  const align = header.column.columnDef.meta?.align || 'center';
                   return (
-                    <TableHead key={header.id} className="dark:text-gray-200 text-gray-900 font-semibold">
+                    <TableHead 
+                      key={header.id} 
+                      className={`dark:text-gray-200 text-gray-900 font-semibold ${align === 'left' ? 'text-left' : 'text-center'}`}
+                    >
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -314,14 +322,20 @@ export function DataTable<TData, TValue>({
                   data-state={row.getIsSelected() && "selected"}
                   className="dark:border-gray-700 border-gray-200 dark:hover:bg-gray-700 hover:bg-gray-50 dark:text-gray-100 text-gray-900"
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="dark:text-gray-100 text-gray-900">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ))}
+                  {row.getVisibleCells().map((cell) => {
+                    const align = cell.column.columnDef.meta?.align || 'center';
+                    return (
+                      <TableCell 
+                        key={cell.id} 
+                        className={`dark:text-gray-100 text-gray-900 ${align === 'left' ? 'text-left' : 'text-center'}`}
+                      >
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))
             ) : (

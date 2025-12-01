@@ -12,33 +12,47 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('dark');
+  // Inicializar con el tema guardado o 'dark' por defecto
+  const [theme, setTheme] = useState<Theme>(() => {
+    // Solo acceder a localStorage en el cliente
+    if (typeof window !== 'undefined') {
+      const savedTheme = localStorage.getItem('theme') as Theme | null;
+      if (savedTheme) {
+        return savedTheme;
+      }
+    }
+    return 'dark';
+  });
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    // Cargar tema guardado o usar 'dark' por defecto
+    // Aplicar el tema al documento
     const savedTheme = localStorage.getItem('theme') as Theme | null;
     if (savedTheme) {
-      setTheme(savedTheme);
       document.documentElement.classList.toggle('dark', savedTheme === 'dark');
     } else {
       document.documentElement.classList.add('dark');
     }
   }, []);
 
+  useEffect(() => {
+    // Sincronizar cambios de tema con el documento
+    if (mounted) {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    }
+  }, [theme, mounted]);
+
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
     setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('theme', newTheme);
+    }
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
   };
 
-  // Evitar flash de contenido sin estilo
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
+  // Siempre proporcionar el contexto, incluso antes de montar
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
       {children}
@@ -53,4 +67,5 @@ export function useTheme() {
   }
   return context;
 }
+
 

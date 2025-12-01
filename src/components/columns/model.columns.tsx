@@ -20,9 +20,9 @@ export const columns = (
         cell: ({ row }) => {
             const model = row.original;
             return (
-                <div className="flex items-center space-x-1">
-                    <Car className="h-3 w-3 mr-2" />
-                    {model.Nombre}
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Car className="h-5 w-5 mr-2" />
+                    <span className="text-center">{model.Nombre}</span>
                 </div>
             );
         },
@@ -51,9 +51,9 @@ export const columns = (
             }
             
             return (
-                <div className="flex items-center space-x-1">
-                    <Calendar className="h-3 w-3 mr-2" />
-                    {año}
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Calendar className="h-5 w-5 mr-2" />
+                    <span className="text-center">{año}</span>
                 </div>
             );
         },
@@ -76,12 +76,12 @@ export const columns = (
         cell: ({ row }) => {
             const model = row.original;
             return model.Cilindrada ? (
-                <div className="flex items-center space-x-1">
-                    <Gauge className="h-3 w-3 mr-2" />
-                    {model.Cilindrada}cc
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Gauge className="h-5 w-5 mr-2" />
+                    <span className="text-center">{model.Cilindrada}cc</span>
                 </div>
             ) : (
-                <span className="text-muted-foreground">Sin cilindrada</span>
+                <span className="text-muted-foreground text-base flex justify-center">Sin cilindrada</span>
             );
         },
     },
@@ -115,12 +115,12 @@ export const columns = (
         cell: ({ row }) => {
             const model = row.original;
             return model.Cantidad_Puertas ? (
-                <div className="flex items-center space-x-1">
-                    <Settings className="h-3 w-3 mr-2" />
-                    {model.Cantidad_Puertas}
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Settings className="h-5 w-5 mr-2" />
+                    <span className="text-center">{model.Cantidad_Puertas}</span>
                 </div>
             ) : (
-                <span className="text-muted-foreground">Sin datos</span>
+                <span className="text-muted-foreground text-base flex justify-center">Sin datos</span>
             );
         },
     },
@@ -130,12 +130,12 @@ export const columns = (
         cell: ({ row }) => {
             const model = row.original;
             return model.Capacidad_Tanque_Litros ? (
-                <div className="flex items-center space-x-1">
-                    <Fuel className="h-3 w-3 mr-2" />
-                    {model.Capacidad_Tanque_Litros}L
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Fuel className="h-5 w-5 mr-2" />
+                    <span className="text-center">{model.Capacidad_Tanque_Litros}L</span>
                 </div>
             ) : (
-                <span className="text-muted-foreground">Sin datos</span>
+                <span className="text-muted-foreground text-base flex justify-center">Sin datos</span>
             );
         },
     },
@@ -159,9 +159,9 @@ export const columns = (
             const frenosDelanteros = model.Frenos_Delanteros ? "Disco" : "Tambor";
             const frenosTraseros = model.Frenos_Traseros ? "Disco" : "Tambor";
             return (
-                <div className="flex items-center space-x-1">
-                    <Wrench className="h-3 w-3 mr-2" />
-                    <span className="text-xs">
+                <div className="flex items-center justify-center space-x-1 text-base">
+                    <Wrench className="h-5 w-5 mr-2" />
+                    <span className="text-center">
                         {frenosDelanteros}/{frenosTraseros}
                     </span>
                 </div>
@@ -178,7 +178,7 @@ export const columns = (
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
                             <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
+                            <MoreHorizontal className="h-5 w-5" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -187,7 +187,7 @@ export const columns = (
                                 onClick={() => onView(model)}
                                 className="flex items-center cursor-pointer"
                             >
-                                <Eye className="h-4 w-4 mr-2" />
+                                <Eye className="h-5 w-5 mr-2" />
                                 Ver modelo
                             </DropdownMenuItem>
                         )}
@@ -196,7 +196,7 @@ export const columns = (
                                 onClick={() => onEdit(model)}
                                 className="flex items-center cursor-pointer"
                             >
-                                <Pencil className="h-4 w-4 mr-2" />
+                                <Pencil className="h-5 w-5 mr-2" />
                                 Editar
                             </DropdownMenuItem>
                         )}

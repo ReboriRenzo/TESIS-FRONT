@@ -55,51 +55,77 @@ export default function GestorDB() {
         // que se activará cuando el usuario haga clic en editar desde esa página
     };
 
+    // Función para hacer scroll a la sección correspondiente
+    const scrollToSection = (sectionId: string) => {
+        const element = document.getElementById(sectionId);
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
   return (
     <div className="flex flex-col gap-6">
+        {/* Botones de estado - ancho completo */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {/* Tarjeta Iniciados - Gris más intenso */}
-            <div className="bg-gradient-to-br from-gray-400 to-gray-500 border-2 border-gray-600 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+            {/* Botón Iniciados - Gris más intenso */}
+            <button
+                onClick={() => scrollToSection('iniciados')}
+                className="bg-gradient-to-br from-gray-400 to-gray-500 border-2 border-gray-600 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 active:scale-95"
+            >
                 <div className="flex flex-col items-center justify-center space-y-2">
                     <div className="text-4xl font-bold text-white drop-shadow-md">{carsIniciados.length}</div>
                     <div className="text-sm font-semibold text-white text-center drop-shadow-sm">Vehículos Iniciados</div>
                 </div>
-            </div>
+            </button>
             
-            {/* Tarjeta Apartado Legal - Naranja/Ámbar más intenso */}
-            <div className="bg-gradient-to-br from-amber-500 to-amber-600 border-2 border-amber-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+            {/* Botón Apartado Legal - Naranja/Ámbar más intenso */}
+            <button
+                onClick={() => scrollToSection('legal')}
+                className="bg-gradient-to-br from-amber-500 to-amber-600 border-2 border-amber-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 active:scale-95"
+            >
                 <div className="flex flex-col items-center justify-center space-y-2">
                     <div className="text-4xl font-bold text-white drop-shadow-md">{carsLegal.length}</div>
                     <div className="text-sm font-semibold text-white text-center drop-shadow-sm">Apartado Legal</div>
                 </div>
-            </div>
+            </button>
 
-            {/* Tarjeta Apartado Técnico - Cian más intenso */}
-            <div className="bg-gradient-to-br from-cyan-500 to-cyan-600 border-2 border-cyan-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+            {/* Botón Apartado Técnico - Cian más intenso */}
+            <button
+                onClick={() => scrollToSection('tecnico')}
+                className="bg-gradient-to-br from-cyan-500 to-cyan-600 border-2 border-cyan-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 active:scale-95"
+            >
                 <div className="flex flex-col items-center justify-center space-y-2">
                     <div className="text-4xl font-bold text-white drop-shadow-md">{carsTecnico.length}</div>
                     <div className="text-sm font-semibold text-white text-center drop-shadow-sm">Apartado Técnico</div>
                 </div>
-            </div>
+            </button>
 
-            {/* Tarjeta En Venta - Verde Lima más intenso */}
-            <div className="bg-gradient-to-br from-lime-500 to-lime-600 border-2 border-lime-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+            {/* Botón En Venta - Verde Lima más intenso */}
+            <button
+                onClick={() => scrollToSection('venta')}
+                className="bg-gradient-to-br from-lime-500 to-lime-600 border-2 border-lime-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400 focus:ring-offset-2 active:scale-95"
+            >
                 <div className="flex flex-col items-center justify-center space-y-2">
                     <div className="text-4xl font-bold text-white drop-shadow-md">{carsVenta.length}</div>
                     <div className="text-sm font-semibold text-white text-center drop-shadow-sm">En Venta</div>
                 </div>
-            </div>
+            </button>
 
-            {/* Tarjeta Reservados - Índigo más intenso */}
-            <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 border-2 border-indigo-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+            {/* Botón Reservados - Índigo más intenso */}
+            <button
+                onClick={() => scrollToSection('reservados')}
+                className="bg-gradient-to-br from-indigo-500 to-indigo-600 border-2 border-indigo-700 rounded-lg p-6 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 active:scale-95"
+            >
                 <div className="flex flex-col items-center justify-center space-y-2">
                     <div className="text-4xl font-bold text-white drop-shadow-md">{carsReservados.length}</div>
                     <div className="text-sm font-semibold text-white text-center drop-shadow-sm">Reservados</div>
                 </div>
-            </div>
+            </button>
         </div>
         
-      <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+        {/* Tablas - mismo ancho que los botones */}
+        <div className="w-full space-y-6">
+      <Card id="iniciados" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 scroll-mt-4">
         <CardHeader>
           <CardTitle className="dark:text-white text-gray-900 font-bold text-lg">Vehículos Iniciados</CardTitle>
         </CardHeader>
@@ -108,7 +134,7 @@ export default function GestorDB() {
         </CardContent>
       </Card>
 
-      <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+      <Card id="legal" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 scroll-mt-4">
         <CardHeader>
           <CardTitle className="dark:text-white text-gray-900 font-bold text-lg">Vehículos en Apartado Legal</CardTitle>
         </CardHeader>
@@ -117,7 +143,7 @@ export default function GestorDB() {
         </CardContent>
       </Card>
 
-      <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+      <Card id="tecnico" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 scroll-mt-4">
         <CardHeader>
           <CardTitle className="dark:text-white text-gray-900 font-bold text-lg">Vehículos en Apartado Técnico</CardTitle>
         </CardHeader>
@@ -126,7 +152,7 @@ export default function GestorDB() {
         </CardContent>
       </Card>
 
-      <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+      <Card id="venta" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 scroll-mt-4">
         <CardHeader>
           <CardTitle className="dark:text-white text-gray-900 font-bold text-lg">Vehículos en Venta</CardTitle>
         </CardHeader>
@@ -135,7 +161,7 @@ export default function GestorDB() {
         </CardContent>
       </Card>
 
-      <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+      <Card id="reservados" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 scroll-mt-4">
         <CardHeader>
           <CardTitle className="dark:text-white text-gray-900 font-bold text-lg">Vehículos Reservados</CardTitle>
         </CardHeader>
@@ -143,6 +169,7 @@ export default function GestorDB() {
           <DataTable columns={carColumns(handleEditVehicle)} data={carsReservados} searchKey="Patente" />
         </CardContent>
       </Card>
+        </div>
     </div>
   );
 }

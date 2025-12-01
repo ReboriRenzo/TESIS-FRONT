@@ -39,10 +39,10 @@ const columns: ColumnDef<Auditoria>[] = [
         const hoy = new Date();
         return (
           <div className="flex flex-col">
-            <span className="font-medium">
+            <span className="font-medium dark:text-white text-gray-900">
               {format(hoy, "dd/MM/yyyy", { locale: es })}
             </span>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm dark:text-gray-400 text-gray-600">
               {fechaHora}
             </span>
           </div>
@@ -54,16 +54,16 @@ const columns: ColumnDef<Auditoria>[] = [
         const fecha = new Date(fechaHora);
         return (
           <div className="flex flex-col">
-            <span className="font-medium">
+            <span className="font-medium dark:text-white text-gray-900">
               {format(fecha, "dd/MM/yyyy", { locale: es })}
             </span>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm dark:text-gray-400 text-gray-600">
               {format(fecha, "HH:mm:ss", { locale: es })}
             </span>
           </div>
         );
       } catch {
-        return <span className="text-muted-foreground">{fechaHora}</span>;
+        return <span className="dark:text-gray-400 text-gray-600">{fechaHora}</span>;
       }
     },
   },
@@ -100,23 +100,23 @@ const columns: ColumnDef<Auditoria>[] = [
       };
 
       const rolClassName: Record<string, string> = {
-        ADMIN: "bg-red-200 text-red-800 hover:bg-red-300 border-red-300", // Rojo suave
-        VENTAS: "bg-blue-200 text-blue-800 hover:bg-blue-300 border-blue-300", // Azul suave
-        MECANICO: "bg-orange-200 text-orange-800 hover:bg-orange-300 border-orange-300", // Naranja suave
-        GESTOR: "bg-green-200 text-green-800 hover:bg-green-300 border-green-300", // Verde suave
-        RRHH: "bg-purple-200 text-purple-800 hover:bg-purple-300 border-purple-300", // Púrpura suave
+        ADMIN: "bg-red-200 text-red-800 hover:bg-red-300 border-red-300 dark:bg-red-600 dark:text-white dark:hover:bg-red-700 dark:border-red-500", // Rojo suave en claro, rojo intenso en oscuro
+        VENTAS: "bg-blue-200 text-blue-800 hover:bg-blue-300 border-blue-300 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-700 dark:border-blue-500", // Azul suave en claro, azul intenso en oscuro
+        MECANICO: "bg-orange-200 text-orange-800 hover:bg-orange-300 border-orange-300 dark:bg-orange-600 dark:text-white dark:hover:bg-orange-700 dark:border-orange-500", // Naranja suave en claro, naranja intenso en oscuro
+        GESTOR: "bg-green-200 text-green-800 hover:bg-green-300 border-green-300 dark:bg-green-600 dark:text-white dark:hover:bg-green-700 dark:border-green-500", // Verde suave en claro, verde intenso en oscuro
+        RRHH: "bg-purple-200 text-purple-800 hover:bg-purple-300 border-purple-300 dark:bg-purple-600 dark:text-white dark:hover:bg-purple-700 dark:border-purple-500", // Púrpura suave en claro, púrpura intenso en oscuro
       };
 
       return (
-        <div className="flex flex-col">
-          <span className="font-medium">
+        <div className="flex flex-col items-center">
+          <span className="font-medium dark:text-white text-gray-900 text-center">
             {usuario.name} {usuario.lastname}
           </span>
-          <span className="text-sm text-muted-foreground">{usuario.email}</span>
+          <span className="text-sm dark:text-gray-400 text-gray-600 text-center">{usuario.email}</span>
           {usuario.role && (
             <Badge 
               variant={rolVariant[usuario.role] || "outline"} 
-              className={`w-fit mt-1 ${rolClassName[usuario.role] || ""}`}
+              className={`w-fit mt-1 mx-auto ${rolClassName[usuario.role] || ""}`}
             >
               {rolLabels[usuario.role] || usuario.role}
             </Badge>
@@ -130,7 +130,7 @@ const columns: ColumnDef<Auditoria>[] = [
     header: "IP Terminal",
     cell: ({ row }) => {
       return (
-        <span className="font-mono text-sm">
+        <span className="font-mono text-sm dark:text-gray-200 text-gray-900">
           {row.original.Ip_Terminal || "-"}
         </span>
       );
@@ -142,7 +142,7 @@ const columns: ColumnDef<Auditoria>[] = [
     cell: ({ row }) => {
       return (
         <div className="max-w-md">
-          <span className="font-medium">{row.original.Evento}</span>
+          <span className="font-medium dark:text-gray-200 text-gray-900">{row.original.Evento}</span>
         </div>
       );
     },
@@ -267,16 +267,17 @@ export default function AuditoriaPage() {
   const tieneFiltrosAplicados = Object.keys(filtrosAplicados).length > 0;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <Card>
-        <CardHeader>
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full space-y-6">
+        <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+        <CardHeader className="dark:bg-gray-800 bg-white">
           <div className="flex items-center justify-between mb-4">
-            <CardTitle>Registro de Auditoría</CardTitle>
+            <CardTitle className="dark:text-white text-gray-900">Registro de Auditoría</CardTitle>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Filtro por Nombre de Usuario */}
             <div className="space-y-2">
-              <Label htmlFor="filtro-nombre-usuario">Nombre de Usuario</Label>
+              <Label htmlFor="filtro-nombre-usuario" className="dark:text-gray-200 text-gray-700">Nombre de Usuario</Label>
               <Input
                 id="filtro-nombre-usuario"
                 type="text"
@@ -288,68 +289,85 @@ export default function AuditoriaPage() {
                     handleAplicarFiltros();
                   }
                 }}
+                className="dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900 placeholder:dark:text-gray-400 placeholder:text-gray-500"
               />
             </div>
 
             {/* Filtro por Rol */}
             <div className="space-y-2">
-              <Label htmlFor="filtro-rol">Rol</Label>
+              <Label htmlFor="filtro-rol" className="dark:text-gray-200 text-gray-700">Rol</Label>
               <Select 
-                key={filtroRol || "empty-rol"} // Forzar re-render cuando se limpia
-                value={filtroRol || undefined} 
-                onValueChange={(value) => setFiltroRol(value || "")}
+                value={filtroRol || "TODOS"} 
+                onValueChange={(value) => {
+                  if (value === "TODOS") {
+                    setFiltroRol("");
+                  } else {
+                    setFiltroRol(value);
+                  }
+                }}
               >
-                <SelectTrigger id="filtro-rol">
+                <SelectTrigger id="filtro-rol" className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 dark:text-white text-gray-900">
                   <SelectValue placeholder="Todos los roles" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ADMIN">Administrador</SelectItem>
-                  <SelectItem value="VENTAS">Vendedor</SelectItem>
-                  <SelectItem value="MECANICO">Mecánico</SelectItem>
-                  <SelectItem value="GESTOR">Gestor</SelectItem>
-                  <SelectItem value="RRHH">Recursos Humanos</SelectItem>
+                <SelectContent className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+                  <SelectItem value="TODOS" className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100">Todos los roles</SelectItem>
+                  <SelectItem value="ADMIN" className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100">Administrador</SelectItem>
+                  <SelectItem value="VENTAS" className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100">Vendedor/Comprador</SelectItem>
+                  <SelectItem value="MECANICO" className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100">Mecánico</SelectItem>
+                  <SelectItem value="GESTOR" className="dark:text-gray-200 text-gray-700 dark:hover:bg-gray-700 hover:bg-gray-100">Gestor</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* Filtro por Fecha Inicio */}
             <div className="space-y-2">
-              <Label htmlFor="filtro-fecha-inicio">Fecha Inicio</Label>
+              <Label htmlFor="filtro-fecha-inicio" className="dark:text-gray-200 text-gray-700">Fecha Inicio</Label>
               <Input
                 id="filtro-fecha-inicio"
                 type="date"
                 value={filtroFechaInicio}
                 onChange={(e) => setFiltroFechaInicio(e.target.value)}
+                className="dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900"
               />
             </div>
 
             {/* Filtro por Fecha Fin */}
             <div className="space-y-2">
-              <Label htmlFor="filtro-fecha-fin">Fecha Fin</Label>
+              <Label htmlFor="filtro-fecha-fin" className="dark:text-gray-200 text-gray-700">Fecha Fin</Label>
               <Input
                 id="filtro-fecha-fin"
                 type="date"
                 value={filtroFechaFin}
                 onChange={(e) => setFiltroFechaFin(e.target.value)}
                 min={filtroFechaInicio || undefined}
+                className="dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900"
               />
             </div>
           </div>
           
           <div className="flex items-center gap-2 mt-4">
-            <Button onClick={handleAplicarFiltros} size="sm">
+            <Button 
+              onClick={handleAplicarFiltros} 
+              size="sm"
+              className="dark:bg-red-600 bg-gray-900 dark:hover:bg-red-700 hover:bg-gray-800 text-white"
+            >
               <Search className="h-4 w-4 mr-2" />
               Aplicar Filtros
             </Button>
             {tieneFiltrosAplicados && (
-              <Button onClick={handleLimpiarFiltros} variant="outline" size="sm">
+              <Button 
+                onClick={handleLimpiarFiltros} 
+                variant="outline" 
+                size="sm"
+                className="dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-gray-200 text-gray-700 dark:hover:bg-gray-600 hover:bg-gray-100"
+              >
                 <X className="h-4 w-4 mr-2" />
                 Limpiar Filtros
               </Button>
             )}
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="dark:bg-gray-800 bg-white">
           {error === "TABLA_NO_EXISTE" ? (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
@@ -426,18 +444,19 @@ CREATE POLICY "Authenticated users can insert audit logs" ON auditoria
           ) : isLoading ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Cargando registros de auditoría...</p>
+              <p className="dark:text-gray-300 text-gray-600">Cargando registros de auditoría...</p>
             </div>
           ) : data.length > 0 ? (
             <DataTable columns={columns} data={data} />
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
+            <div className="text-center py-8 dark:text-gray-400 text-gray-500">
               <p className="mb-2">No hay registros de auditoría disponibles.</p>
               <p className="text-sm">Los registros aparecerán aquí cuando los usuarios realicen acciones en el sistema.</p>
             </div>
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

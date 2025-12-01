@@ -21,9 +21,9 @@ export const columns = (
         header: "DNI",
         cell: ({ row }) => {
             const client = row.original;
-            return <div className="flex items-center space-x-1">
-                <IdCard className="h-3 w-3 mr-2" />
-                {client.DNI}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <IdCard className="h-5 w-5 mr-2" />
+                <span className="text-center">{client.DNI}</span>
             </div>;
         },
     },
@@ -32,9 +32,9 @@ export const columns = (
         header: "Nombre y Apellido",
         cell: ({ row }) => {
             const client = row.original;
-            return <div className="flex items-center space-x-1">
-                <User className="h-3 w-3 mr-2" />
-                {client.Nombre} {client.Apellido}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <User className="h-5 w-5 mr-2" />
+                <span className="text-center">{client.Nombre} {client.Apellido}</span>
             </div>;
         },
     },
@@ -43,9 +43,9 @@ export const columns = (
         header: "Teléfono",
         cell: ({ row }) => {
             const client = row.original;
-            return <div className="flex items-center space-x-1">
-                <Phone className="h-3 w-3 mr-2" />
-                {client.Telefono}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <Phone className="h-5 w-5 mr-2" />
+                <span className="text-center">{client.Telefono}</span>
             </div>;
         },
     },
@@ -54,9 +54,9 @@ export const columns = (
         header: "Dirección",
         cell: ({ row }) => {
             const client = row.original;
-            return <div className="flex items-center space-x-1">
-                <MapPin className="h-3 w-3 mr-2" />
-                {client.Direccion}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <MapPin className="h-5 w-5 mr-2" />
+                <span className="text-center">{client.Direccion}</span>
             </div>;
         },
     },
@@ -65,9 +65,9 @@ export const columns = (
         header: "Email",
         cell: ({ row }) => {
             const client = row.original;
-            return <div className="flex items-center space-x-1">
-                <Mail className="h-3 w-3 mr-2" />
-                {client.Email}
+            return <div className="flex items-center justify-center space-x-1 text-base">
+                <Mail className="h-5 w-5 mr-2" />
+                <span className="text-center">{client.Email}</span>
             </div>;
         },
     },
@@ -81,7 +81,7 @@ export const columns = (
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
                             <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
+                            <MoreHorizontal className="h-5 w-5" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -90,7 +90,7 @@ export const columns = (
                                 onClick={() => onEdit(client)}
                                 className="flex items-center cursor-pointer"
                             >
-                                <Pencil className="h-4 w-4 mr-2" />
+                                <Pencil className="h-5 w-5 mr-2" />
                                 Editar
                             </DropdownMenuItem>
                         )}
@@ -103,7 +103,7 @@ export const columns = (
                                 }}
                                 className="flex items-center cursor-pointer text-destructive focus:text-destructive"
                             >
-                                <Trash2 className="h-4 w-4 mr-2" />
+                                <Trash2 className="h-5 w-5 mr-2" />
                                 Eliminar
                             </DropdownMenuItem>
                         )}

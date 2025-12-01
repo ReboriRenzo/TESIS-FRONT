@@ -18,6 +18,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/DateTimePicker";
 import { useAuth } from "@/context/AuthProvider";
+import AlvearLogo from "@/components/AlvearLogo";
 
 export default function DatesPage() {
   const { user } = useAuth();
@@ -111,22 +112,67 @@ export default function DatesPage() {
   };
 
   return (
-    <div className="container mx-auto p-20 max-w-7xl w-full space-y-5">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full space-y-6">
+        {/* Header con Logo */}
+        <div className="flex flex-col gap-6 pb-6 border-b dark:border-gray-700 border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center justify-center">
+              <AlvearLogo className="scale-125" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold dark:text-white text-gray-900">Citas de Alvear</h1>
+              <p className="text-sm dark:text-gray-400 text-gray-600 mt-1">
+                {canCreateCita 
+                  ? "Crea y gestiona las citas programadas"
+                  : "Visualiza las citas programadas"
+                }
+              </p>
+            </div>
+          </div>
+          {/* Contador de citas */}
+          {data.length > 0 && (
+            <div className="text-center">
+              <div className="text-2xl font-bold dark:text-white text-gray-900">{data.length}</div>
+              <div className="text-xs dark:text-gray-400 text-gray-600">Total Citas</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Formulario de creación */}
       {canCreateCita && (
-        <Accordion type="single" collapsible>
-          <AccordionItem value="item-1">
-            <AccordionTrigger className="text-md font-bold dark:bg-gray-800 bg-gray-100 dark:text-white text-gray-900 p-3 mb-5 dark:border-gray-700 border-gray-300 dark:hover:bg-gray-700 hover:bg-gray-200">
-              Crear Nueva Cita
-            </AccordionTrigger>
-            <AccordionContent>
-              <DynamicForm 
-                config={getCitasConfig} 
-                onSubmit={handleSubmit} 
-                columns={2}
-              />
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+        <div className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200 rounded-lg shadow-sm border">
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="item-1" className="border-0">
+              <AccordionTrigger className="px-6 py-4 hover:no-underline dark:hover:bg-gray-700/50 hover:bg-gray-50 rounded-t-lg">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg dark:bg-red-600 bg-gray-900 flex items-center justify-center">
+                    <span className="text-white font-bold text-lg">+</span>
+                  </div>
+                  <div className="text-left">
+                    <h2 className="text-lg font-semibold dark:text-white text-gray-900">
+                      Crear nueva cita
+                    </h2>
+                    <p className="text-xs dark:text-gray-400 text-gray-600">
+                      Completa el formulario para agregar una nueva cita
+                    </p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-6 pb-6 pt-4">
+                <div className="dark:bg-gray-700/30 bg-gray-50 rounded-lg p-6 border dark:border-gray-600 border-gray-200">
+                  <DynamicForm 
+                    config={getCitasConfig} 
+                    onSubmit={handleSubmit} 
+                    columns={2}
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </div>
       )}
       
       <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
@@ -241,6 +287,7 @@ export default function DatesPage() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }
