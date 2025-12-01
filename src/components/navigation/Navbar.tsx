@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Menu, X, Home, Settings, Car, Users, Calendar, CheckSquare, ChevronDown, Palette, Building2, User, LogOut, Users2, Logs } from "lucide-react";
+import { Menu, X, Home, Settings, Car, Users, Calendar, CheckSquare, ChevronDown, Palette, Building2, User, LogOut, Users2, Logs, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigationAccess } from "@/hooks/useRoleValidation";
 
@@ -100,6 +100,13 @@ const navigationItems = [
     href: "/entidades/cliente",
     icon: Users,
     authorizedRoles: ["ADMIN", "VENTAS"],
+    rule: "any_of",
+  },
+  {
+    name: "Informes",
+    href: "/entidades/informes",
+    icon: BarChart3,
+    authorizedRoles: ["ADMIN"],
     rule: "any_of",
   },
   {

@@ -182,7 +182,7 @@ export default function CarPage() {
 
       // Si el vehículo está en estado "Iniciado" (6), cambiar a "Apartado Legal" (1)
       if(updatedCar.ID_Estado === 6) {
-        await changeStateVehiculo(Number(id), 1);
+        await changeStateVehiculo(Number(id), 1, user?.id);
         setCar({...updatedCar, ID_Estado: 1});
         toast.success("El vehículo ahora está en proceso de apartado legal");
         return;
@@ -199,7 +199,7 @@ export default function CarPage() {
       // 1. El vehículo está en estado 1 (Apartado Legal)
       // 2. TODAS las 4 evaluaciones legales están completas
       if (updatedCar.ID_Estado === 1 && todasEvaluacionesLegalesCompletas) {
-        await changeStateVehiculo(Number(id), 2);
+        await changeStateVehiculo(Number(id), 2, user?.id);
         setCar({...updatedCar, ID_Estado: 2});
         toast.success("Todas las evaluaciones legales completadas. El vehículo ahora está en evaluación técnica");
         return;
@@ -254,7 +254,7 @@ export default function CarPage() {
 
   const handleApproveVehicle = async () => {
     try {
-      await changeStateVehiculo(Number(id), 3);
+      await changeStateVehiculo(Number(id), 3, user?.id);
       setCar({...car, ID_Estado: 3});
       toast.success("Vehículo aprobado correctamente");
     } catch (error) {
@@ -274,16 +274,8 @@ export default function CarPage() {
       }
 
       // Cambiar el estado a "Venta" (3)
-      await changeStateVehiculo(Number(id), 3);
+      await changeStateVehiculo(Number(id), 3, user?.id);
       setCar({...car, ID_Estado: 3});
-      
-      // Registrar en auditoría
-      await registrarAccion(
-        user?.id,
-        "Aprobó evaluación técnica - Vehículo pasado a estado VENTA",
-        Number(id),
-        { estado_anterior: 2, estado_nuevo: 3, patente: car?.Patente }
-      );
       
       toast.success("Evaluación técnica aprobada. El vehículo ahora está en estado de Venta");
     } catch (error) {
@@ -300,16 +292,8 @@ export default function CarPage() {
       }
 
       // Cambiar el estado a "Apartado Legal" (1)
-      await changeStateVehiculo(Number(id), 1);
+      await changeStateVehiculo(Number(id), 1, user?.id);
       setCar({...car, ID_Estado: 1});
-      
-      // Registrar en auditoría
-      await registrarAccion(
-        user?.id,
-        "Inició evaluación legal - Vehículo pasado de INICIADO a EVALUACION LEGAL",
-        Number(id),
-        { estado_anterior: 6, estado_nuevo: 1, patente: car?.Patente }
-      );
       
       toast.success("Evaluación legal iniciada. El vehículo ahora está en estado de Evaluación Legal");
     } catch (error) {
@@ -329,16 +313,8 @@ export default function CarPage() {
       }
 
       // Cambiar el estado a "Apartado Técnico" (2) automáticamente
-      await changeStateVehiculo(Number(id), 2);
+      await changeStateVehiculo(Number(id), 2, user?.id);
       setCar({...car, ID_Estado: 2});
-      
-      // Registrar en auditoría
-      await registrarAccion(
-        user?.id,
-        "Aprobó evaluación legal - Vehículo pasado a estado EVALUACION TECNICA",
-        Number(id),
-        { estado_anterior: 1, estado_nuevo: 2, patente: car?.Patente }
-      );
       
       toast.success("Evaluación legal completada. El vehículo ahora está en estado de Evaluación Técnica");
     } catch (error) {
@@ -381,12 +357,10 @@ export default function CarPage() {
       }
       const nuevaCita = await insertarCita(data);
       
-      // Registrar en auditoría
+      // Registrar en auditoría (no bloquea si falla)
       await registrarAccion(
         user?.id,
-        `Creó cita para vehículo`,
-        Number(id),
-        { cita_id: nuevaCita.ID, cliente_id: data.ID_Cliente, fecha_cita: data.Fecha_Cita }
+        `Creó cita para vehículo ${car?.Patente || `ID ${id}`} - Cliente ID: ${data.ID_Cliente}`
       );
       
       toast.success("Cita creada exitosamente");
@@ -394,7 +368,14 @@ export default function CarPage() {
       getCitas(Number(id));
     } catch (error: any) {
       console.error("Error al crear la cita:", error);
-      toast.error(error.message || "Error al crear la cita");
+      // Solo mostrar error si no es de auditoría
+      if (!error.message?.includes("auditoría")) {
+        toast.error(error.message || "Error al crear la cita");
+      } else {
+        toast.success("Cita creada exitosamente");
+        setOpenNewDate(false);
+        getCitas(Number(id));
+      }
     }
   }
   const assessmentsMap  = [

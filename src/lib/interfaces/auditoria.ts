@@ -1,32 +1,27 @@
 export interface Auditoria {
   ID: number;
-  ID_Usuario: string | null;
-  ID_Vehiculo: number | null;
-  Accion: string;
-  Detalles: any;
-  Fecha: string;
-  Rol_Usuario: string | null;
+  ID_Usuario: number | null;
+  Fecha_Hora: string;
+  Ip_Terminal: string | null;
+  Evento: string;
   users?: {
     name: string;
     lastname: string;
     email: string;
+    role?: string;
   };
   Usuario?: {
     name: string;
     lastname: string;
     email: string;
-  };
-  Vehiculo?: {
-    Patente: string;
-    ID: number;
+    role?: string;
   };
 }
 
 export interface AuditoriaCreate {
-  ID_Usuario?: string;
-  ID_Vehiculo?: number;
-  Accion: string;
-  Detalles?: any;
-  Rol_Usuario?: string;
+  ID_Usuario?: number;
+  Fecha_Hora?: string;
+  Ip_Terminal?: string;
+  Evento: string;
 }
 
