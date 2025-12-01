@@ -49,7 +49,7 @@ export default function ProfilePage() {
     if (!user?.id) return;
 
     try {
-      const updatedUser = await actualizarPerfilUsuario(user.id, formData);
+      const updatedUser = await actualizarPerfilUsuario(user.id, formData, user.id);
       setUserData(updatedUser);
       setEditing(false);
       toast.success("Perfil actualizado correctamente");

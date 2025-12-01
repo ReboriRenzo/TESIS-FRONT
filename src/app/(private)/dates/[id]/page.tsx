@@ -150,7 +150,7 @@ export default function DatePage() {
             }
 
             // 1. Cambiar el estado del vehículo a "Reservado" (4)
-            await changeStateVehiculo(car.ID, 4);
+            await changeStateVehiculo(car.ID, 4, user?.id);
 
             // 2. Actualizar la cita actual con el estado "Reservado" (4) y la nueva información
             const descripcion = `Reserva: Venta del vehiculo a: $${precioVenta}`;
@@ -171,14 +171,6 @@ export default function DatePage() {
                 throw new Error("Error actualizando la cita: " + updateError.message);
             }
 
-            // Registrar en auditoría
-            await registrarAccion(
-                user?.id,
-                `Reservó vehículo - Precio: $${precioVenta}`,
-                car.ID,
-                { estado_anterior: 3, estado_nuevo: 4, precio_venta: precioVenta, fecha_reserva: fechaReserva.toISOString() }
-            );
-
             toast.success("Reserva realizada exitosamente");
             setBookSale(false);
             setPrecioVenta("");
@@ -196,7 +188,7 @@ export default function DatePage() {
 
     const handleSale = async () => {
         try {
-            const res = await changeStateVehiculo(car?.ID || 0, 5);
+            const res = await changeStateVehiculo(car?.ID || 0, 5, user?.id);
             console.log(res);
          
             if(res && precioVenta && car?.Precio_De_Compra && date?.ID_Cliente){
@@ -204,14 +196,6 @@ export default function DatePage() {
                     const newSale = await insertarVenta(car.ID, date?.ID_Cliente || 0, Number(precioVenta), Number(id));
                     console.log(newSale);
                     await updateStatusDate(Number(id), 3);
-                    
-                    // Registrar en auditoría
-                    await registrarAccion(
-                        user?.id,
-                        `Concretó venta - Precio: $${precioVenta}`,
-                        car.ID,
-                        { estado_anterior: 4, estado_nuevo: 5, precio_venta: precioVenta, cliente_id: date?.ID_Cliente }
-                    );
                     
                     toast.success("Venta concretada exitosamente");
                 
@@ -229,16 +213,8 @@ export default function DatePage() {
 
     const handleCancelSale = async () => {
         try {
-            await changeStateVehiculo(car?.ID || 0, 3); 
+            await changeStateVehiculo(car?.ID || 0, 3, user?.id); 
             await updateStatusDate(Number(id), 3);
-            
-            // Registrar en auditoría
-            await registrarAccion(
-                user?.id,
-                `Canceló cita y liberó vehículo`,
-                car?.ID || undefined,
-                { estado_anterior: 4, estado_nuevo: 3, cita_id: Number(id) }
-            );
             
             toast.success("Cita cancelada exitosamente");
             getDate();

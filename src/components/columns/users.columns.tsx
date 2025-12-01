@@ -16,7 +16,8 @@ import { toast } from "sonner";
 export const columns = (
     userPermissions?: any[], 
     setSelectedUser?: (user: any) => void,
-    onUserUpdate?: () => void
+    onUserUpdate?: () => void,
+    usuarioActualId?: string
 ): ColumnDef<any>[] => [
     {
         accessorKey: "Nombre",
@@ -162,7 +163,7 @@ export const columns = (
                     const userId = user.ID || user.id;
                     const newStatus = !isActive;
                     
-                    await toggleUsuarioActivo(userId, newStatus);
+                    await toggleUsuarioActivo(userId, newStatus, usuarioActualId);
                     
                     toast.success(
                         `Usuario ${newStatus ? "activado" : "desactivado"} correctamente`

@@ -14,6 +14,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 
 function ProfilePageContent() {
   const { id } = useParams();
+  const { user } = useAuth();
   const router = useRouter();
   const [userData, setUserData] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,12 +38,12 @@ function ProfilePageContent() {
   }, [id, router]);
 
   const handleToggleActive = async () => {
-    if (!userData) return;
+    if (!userData || !user?.id) return;
 
     setUpdating(true);
     try {
       const newStatus = !userData.is_active;
-      const updatedUser = await toggleUsuarioActivo(userData.id, newStatus);
+      const updatedUser = await toggleUsuarioActivo(userData.id, newStatus, user.id);
       setUserData(updatedUser);
       toast.success(
         `Usuario ${newStatus ? "activado" : "desactivado"} correctamente`

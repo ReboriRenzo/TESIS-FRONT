@@ -201,7 +201,19 @@ export default function ConfiguracionesPage() {
       if (formData?.Kilometraje !== undefined) formData.Kilometraje = Number(formData.Kilometraje);
       if (formData?.Precio_De_Compra !== undefined) formData.Precio_De_Compra = Number(formData.Precio_De_Compra);
       if (formData?.Precio_De_Venta !== undefined) formData.Precio_De_Venta = Number(formData.Precio_De_Venta);
+      
+      // Para vehículos, pasar el userId para auditoría
+      const result = await config.submit(formData, user?.id);
+      if (result) {
+        toast.success("Datos guardados correctamente");
+        await refreshData();
+      } else {
+        toast.error("Error al guardar los datos");
+      }
+      return;
     }
+    
+    // Para otros tipos, usar el submit normal
     const result = await config.submit(formData);
     if (result) {
       toast.success("Datos guardados correctamente");
@@ -280,8 +292,10 @@ export default function ConfiguracionesPage() {
           if (field.name === "ID_Estado") {
             return { ...field, disabled: false }; // Habilitar estado en edición
           }
-          if (field.name === "ID_Modelo" && marcaId) {
-            return { ...field, options: modeloOptions }; // Pre-cargar modelos
+          if (field.name === "ID_Modelo" && marcaId && modeloOptions.length > 0) {
+            // Quitar dependsOn y loadOptions cuando se edita, usar opciones precargadas
+            const { dependsOn, loadOptions, ...fieldWithoutDeps } = field;
+            return { ...fieldWithoutDeps, options: modeloOptions }; // Pre-cargar modelos
           }
           return field;
         })
@@ -300,10 +314,23 @@ export default function ConfiguracionesPage() {
         ID_Proveedor: String(vehicleData.ID_Proveedor),
       };
       
-      // Convertir la fecha a año
+      // Convertir la fecha a año de forma segura (sin problemas de zona horaria)
       if (vehicleData.Fecha_De_Ingreso) {
-        const fecha = new Date(vehicleData.Fecha_De_Ingreso);
-        formValues.Año_Ingreso = String(fecha.getFullYear());
+        // Si es un string ISO, extraer el año directamente del string
+        if (typeof vehicleData.Fecha_De_Ingreso === 'string') {
+          const fechaStr = vehicleData.Fecha_De_Ingreso;
+          // Intentar extraer el año del string (formato: YYYY-MM-DD o YYYY-MM-DDTHH:mm:ss)
+          const yearMatch = fechaStr.match(/^(\d{4})/);
+          if (yearMatch) {
+            formValues.Año_Ingreso = yearMatch[1];
+          } else {
+            // Fallback: usar Date pero con UTC para evitar problemas de zona horaria
+            const fecha = new Date(fechaStr);
+            formValues.Año_Ingreso = String(fecha.getUTCFullYear());
+          }
+        } else if (vehicleData.Fecha_De_Ingreso instanceof Date) {
+          formValues.Año_Ingreso = String(vehicleData.Fecha_De_Ingreso.getUTCFullYear());
+        }
       }
       
       console.log("Valores del formulario preparados:", formValues);
@@ -363,7 +390,7 @@ export default function ConfiguracionesPage() {
           <DataTable 
             columns={
               type === 'usuarios' 
-                ? config.columns(undefined, undefined, refreshData) 
+                ? config.columns(undefined, undefined, refreshData, user?.id) 
                 : type === 'vehiculos'
                 ? config.columns(canEdit ? handleEditVehicle : undefined, currentUser?.role)
                 : config.columns()
