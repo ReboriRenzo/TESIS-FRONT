@@ -31,3 +31,5 @@ FROM information_schema.columns
 WHERE table_name = 'Auditorias' 
 AND column_name = 'Fecha_Hora';
 
+
+

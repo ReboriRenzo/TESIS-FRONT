@@ -13,10 +13,10 @@ import { clienteConfig } from "@/lib/forms/cliente.form";
 import { vehiculoConfig } from "@/lib/forms/vehiculo.form";
 
 // Funciones
-import { insertarColor, obtenerTodosLosColores } from "@/lib/funciones/color";
-import { insertarMarca, obtenerTodasLasMarcas } from "@/lib/funciones/marca";
-import { crearModelo, obtenerTodosLosModelos } from "@/lib/funciones/modelo";
-import { insertarProveedores, obtenerTodosLosProveedores } from "@/lib/funciones/proveedores";
+import { insertarColor, obtenerTodosLosColores, actualizarColor, eliminarColor, obtenerColor } from "@/lib/funciones/color";
+import { insertarMarca, obtenerTodasLasMarcas, actualizarMarca, eliminarMarca, obtenerMarca } from "@/lib/funciones/marca";
+import { crearModelo, obtenerTodosLosModelos, obtenerModelo, actualizarModelo } from "@/lib/funciones/modelo";
+import { insertarProveedores, obtenerTodosLosProveedores, actualizarProveedor, eliminarProveedor, obtenerProveedor } from "@/lib/funciones/proveedores";
 import { proveedorConfig } from "@/lib/forms/proveedores.from";
 import { insertarClientes, obtenerTodosLosClientes } from "@/lib/funciones/clientes";
 import { crearVehiculo, obtenerTodosLosVehiculos, actualizarVehiculo, obtenerVehiculo } from "@/lib/funciones/vehiculos";
@@ -28,7 +28,7 @@ import { columns as clientColumns } from "@/components/columns/client.columns";
 import { columns as carColumns } from "@/components/columns/car.columns";
 import { columns as modelColumns } from "@/components/columns/model.columns";
 import { columns as userColumns } from "@/components/columns/users.columns";
-import { insertarUsuarios, obtenerTodosLosUsuarios, probarLoginUsuario, obtenerUsuarioPorId } from "@/lib/funciones/users";
+import { insertarUsuarios, obtenerTodosLosUsuarios, probarLoginUsuario, obtenerUsuarioPorId, actualizarUsuario } from "@/lib/funciones/users";
 import { userConfig } from "@/lib/forms/user.form";
 import { User } from "@/lib/interfaces/user";
 
@@ -40,6 +40,8 @@ import {
 } from "@/components/ui/accordion"
 import { toast, useSonner } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 
 
 export default function ConfiguracionesPage() {
@@ -49,7 +51,14 @@ export default function ConfiguracionesPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<any>(null);
+  const [editingColor, setEditingColor] = useState<any>(null);
+  const [editingModel, setEditingModel] = useState<any>(null);
+  const [editingBrand, setEditingBrand] = useState<any>(null);
+  const [editingProvider, setEditingProvider] = useState<any>(null);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [viewingModel, setViewingModel] = useState<any>(null);
   const [editFormValues, setEditFormValues] = useState<any>(null);
   const [editFormConfig, setEditFormConfig] = useState<any>(null);
 
@@ -355,6 +364,402 @@ export default function ConfiguracionesPage() {
     }
   };
 
+  // Handlers para colores
+  const handleEditColor = async (color: any) => {
+    try {
+      if (!color || !color.ID) {
+        throw new Error("Datos del color inválidos");
+      }
+      
+      const colorData = await obtenerColor(Number(color.ID));
+      
+      // colorConfig es un objeto, no una función
+      const baseConfig = colorConfig;
+      const editConfig = {
+        ...baseConfig,
+        title: "Editar Color",
+        submitText: "Actualizar Color",
+      };
+      
+      const formValues = {
+        Nombre: colorData.Nombre,
+      };
+      
+      setEditingColor(colorData);
+      setEditFormValues(formValues);
+      setEditFormConfig(editConfig);
+      setIsEditDialogOpen(true);
+    } catch (error: any) {
+      console.error("Error cargando color:", error);
+      toast.error(error.message || "Error al cargar el color");
+    }
+  };
+
+  const handleEditColorSubmit = async (formData: any) => {
+    if (!editingColor) return;
+    
+    try {
+      await actualizarColor(Number(editingColor.ID), { Nombre: formData.Nombre });
+      toast.success("Color actualizado correctamente");
+      setIsEditDialogOpen(false);
+      setEditingColor(null);
+      setEditFormValues(null);
+      setEditFormConfig(null);
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error actualizando color:", error);
+      toast.error(error.message || "Error al actualizar el color");
+    }
+  };
+
+  const handleDeleteColor = async (color: any) => {
+    if (!color || !color.ID) {
+      toast.error("Datos del color inválidos");
+      return;
+    }
+
+    if (!confirm(`¿Estás seguro de que deseas eliminar el color "${color.Nombre}"?`)) {
+      return;
+    }
+
+    try {
+      await eliminarColor(Number(color.ID));
+      toast.success("Color eliminado correctamente");
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error eliminando color:", error);
+      
+      // Manejar error de foreign key constraint
+      if (error.message?.includes("foreign key constraint") || 
+          error.message?.includes("violates foreign key")) {
+        toast.error(`No se puede eliminar el color "${color.Nombre}" porque está siendo utilizado por uno o más vehículos.`);
+      } else {
+        toast.error(error.message || "Error al eliminar el color");
+      }
+    }
+  };
+
+  // Handlers para marcas
+  const handleEditBrand = async (brand: any) => {
+    try {
+      if (!brand || !brand.ID) {
+        throw new Error("Datos de la marca inválidos");
+      }
+      
+      const brandData = await obtenerMarca(Number(brand.ID));
+      
+      const baseConfig = await marcaConfig();
+      const editConfig = {
+        ...baseConfig,
+        title: "Editar Marca",
+        submitText: "Actualizar Marca",
+      };
+      
+      const formValues = {
+        Nombre: brandData.Nombre,
+      };
+      
+      setEditingBrand(brandData);
+      setEditFormValues(formValues);
+      setEditFormConfig(editConfig);
+      setIsEditDialogOpen(true);
+    } catch (error: any) {
+      console.error("Error cargando marca:", error);
+      toast.error(error.message || "Error al cargar la marca");
+    }
+  };
+
+  const handleEditBrandSubmit = async (formData: any) => {
+    if (!editingBrand) return;
+    
+    try {
+      await actualizarMarca(Number(editingBrand.ID), { Nombre: formData.Nombre });
+      toast.success("Marca actualizada correctamente");
+      setIsEditDialogOpen(false);
+      setEditingBrand(null);
+      setEditFormValues(null);
+      setEditFormConfig(null);
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error actualizando marca:", error);
+      toast.error(error.message || "Error al actualizar la marca");
+    }
+  };
+
+  const handleDeleteBrand = async (brand: any) => {
+    if (!brand || !brand.ID) {
+      toast.error("Datos de la marca inválidos");
+      return;
+    }
+
+    if (!confirm(`¿Estás seguro de que deseas eliminar la marca "${brand.Nombre}"?`)) {
+      return;
+    }
+
+    try {
+      await eliminarMarca(Number(brand.ID));
+      toast.success("Marca eliminada correctamente");
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error eliminando marca:", error);
+      
+      // Manejar error de foreign key constraint
+      if (error.message?.includes("foreign key constraint") || 
+          error.message?.includes("violates foreign key")) {
+        toast.error(`No se puede eliminar la marca "${brand.Nombre}" porque está siendo utilizada por uno o más modelos.`);
+      } else {
+        toast.error(error.message || "Error al eliminar la marca");
+      }
+    }
+  };
+
+  // Handlers para proveedores
+  const handleEditProvider = async (provider: any) => {
+    try {
+      if (!provider || !provider.ID) {
+        throw new Error("Datos del proveedor inválidos");
+      }
+      
+      const providerData = await obtenerProveedor(Number(provider.ID));
+      
+      const baseConfig = proveedorConfig;
+      const editConfig = {
+        ...baseConfig,
+        title: "Editar Proveedor",
+        submitText: "Actualizar Proveedor",
+      };
+      
+      const formValues = {
+        Nombre: providerData.Nombre,
+        Telefono: providerData.Telefono,
+        Direccion: providerData.Direccion,
+        Email: providerData.Email,
+      };
+      
+      setEditingProvider(providerData);
+      setEditFormValues(formValues);
+      setEditFormConfig(editConfig);
+      setIsEditDialogOpen(true);
+    } catch (error: any) {
+      console.error("Error cargando proveedor:", error);
+      toast.error(error.message || "Error al cargar el proveedor");
+    }
+  };
+
+  const handleEditProviderSubmit = async (formData: any) => {
+    if (!editingProvider) return;
+    
+    try {
+      await actualizarProveedor(Number(editingProvider.ID), {
+        Nombre: formData.Nombre,
+        Telefono: formData.Telefono,
+        Direccion: formData.Direccion,
+        Email: formData.Email,
+      });
+      toast.success("Proveedor actualizado correctamente");
+      setIsEditDialogOpen(false);
+      setEditingProvider(null);
+      setEditFormValues(null);
+      setEditFormConfig(null);
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error actualizando proveedor:", error);
+      toast.error(error.message || "Error al actualizar el proveedor");
+    }
+  };
+
+  // Handlers para usuarios
+  const handleEditUser = async (userToEdit: any) => {
+    try {
+      if (!userToEdit || !userToEdit.id) {
+        throw new Error("Datos del usuario inválidos");
+      }
+      
+      const userData = await obtenerUsuarioPorId(userToEdit.id);
+      
+      const baseConfig = userConfig;
+      const editConfig = {
+        ...baseConfig,
+        title: "Editar Usuario",
+        submitText: "Actualizar Usuario",
+        // Remover el campo de contraseña en edición
+        fields: baseConfig.fields.filter((field: any) => field.name !== "password"),
+        schema: baseConfig.schema.omit({ password: true }),
+      };
+      
+      const formValues = {
+        name: userData.name,
+        lastname: userData.lastname,
+        email: userData.email,
+        role: userData.role,
+      };
+      
+      setEditingUser(userData);
+      setEditFormValues(formValues);
+      setEditFormConfig(editConfig);
+      setIsEditDialogOpen(true);
+    } catch (error: any) {
+      console.error("Error cargando usuario:", error);
+      toast.error(error.message || "Error al cargar el usuario");
+    }
+  };
+
+  const handleEditUserSubmit = async (formData: any) => {
+    if (!editingUser) return;
+    
+    try {
+      await actualizarUsuario(
+        editingUser.id,
+        {
+          name: formData.name,
+          lastname: formData.lastname,
+          email: formData.email,
+          role: formData.role,
+        },
+        user?.id
+      );
+      toast.success("Usuario actualizado correctamente");
+      setIsEditDialogOpen(false);
+      setEditingUser(null);
+      setEditFormValues(null);
+      setEditFormConfig(null);
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error actualizando usuario:", error);
+      toast.error(error.message || "Error al actualizar el usuario");
+    }
+  };
+
+  const handleDeleteProvider = async (provider: any) => {
+    if (!provider || !provider.ID) {
+      toast.error("Datos del proveedor inválidos");
+      return;
+    }
+
+    if (!confirm(`¿Estás seguro de que deseas eliminar el proveedor "${provider.Nombre}"?`)) {
+      return;
+    }
+
+    try {
+      await eliminarProveedor(Number(provider.ID));
+      toast.success("Proveedor eliminado correctamente");
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error eliminando proveedor:", error);
+      
+      // Manejar error de foreign key constraint
+      if (error.message?.includes("foreign key constraint") || 
+          error.message?.includes("violates foreign key")) {
+        toast.error(`No se puede eliminar el proveedor "${provider.Nombre}" porque está siendo utilizado por uno o más vehículos.`);
+      } else {
+        toast.error(error.message || "Error al eliminar el proveedor");
+      }
+    }
+  };
+
+  // Handlers para modelos
+  const handleViewModel = async (model: any) => {
+    try {
+      if (!model || !model.ID) {
+        throw new Error("Datos del modelo inválidos");
+      }
+      
+      const modelData = await obtenerModelo(Number(model.ID));
+      setViewingModel(modelData);
+      setIsViewDialogOpen(true);
+    } catch (error: any) {
+      console.error("Error cargando modelo:", error);
+      toast.error(error.message || "Error al cargar el modelo");
+    }
+  };
+
+  const handleEditModel = async (model: any) => {
+    try {
+      if (!model || !model.ID) {
+        throw new Error("Datos del modelo inválidos");
+      }
+      
+      const modelData = await obtenerModelo(Number(model.ID));
+      
+      // Obtener el año de forma segura
+      let año: number;
+      if (typeof modelData.Año === 'string') {
+        const fecha = new Date(modelData.Año);
+        año = fecha.getUTCFullYear();
+      } else if (modelData.Año instanceof Date) {
+        año = modelData.Año.getUTCFullYear();
+      } else {
+        const fecha = new Date(modelData.Año);
+        año = fecha.getUTCFullYear();
+      }
+      
+      const baseConfig = await modeloConfig();
+      const editConfig = {
+        ...baseConfig,
+        title: "Editar Modelo",
+        submitText: "Actualizar Modelo",
+      };
+      
+      const formValues = {
+        Nombre: modelData.Nombre,
+        Año: String(año),
+        ID_Marca: String(modelData.ID_Marca),
+        Transmision: modelData.Transmision ? "true" : "false",
+        Tipo_Motor: modelData.Tipo_Motor ? "true" : "false",
+        Cilindrada: modelData.Cilindrada,
+        Frenos_Delanteros: modelData.Frenos_Delanteros ? "true" : "false",
+        Frenos_Traseros: modelData.Frenos_Traseros ? "true" : "false",
+        Suspencion_Delantera: modelData.Suspencion_Delantera ? "true" : "false",
+        Suspencion_Trasera: modelData.Suspencion_Trasera ? "true" : "false",
+        Capacidad_Tanque_Litros: modelData.Capacidad_Tanque_Litros,
+        Cantidad_Puertas: modelData.Cantidad_Puertas,
+        Traccion: modelData.Traccion ? "true" : "false",
+      };
+      
+      setEditingModel(modelData);
+      setEditFormValues(formValues);
+      setEditFormConfig(editConfig);
+      setIsEditDialogOpen(true);
+    } catch (error: any) {
+      console.error("Error cargando modelo:", error);
+      toast.error(error.message || "Error al cargar el modelo");
+    }
+  };
+
+  const handleEditModelSubmit = async (formData: any) => {
+    if (!editingModel) return;
+    
+    try {
+      const modelToUpdate: any = {
+        ID: editingModel.ID,
+        Nombre: formData.Nombre,
+        Año: formData.Año, // Ya viene como Date del schema
+        ID_Marca: Number(formData.ID_Marca),
+        Transmision: formData.Transmision,
+        Tipo_Motor: formData.Tipo_Motor,
+        Cilindrada: formData.Cilindrada,
+        Frenos_Delanteros: formData.Frenos_Delanteros,
+        Frenos_Traseros: formData.Frenos_Traseros,
+        Suspencion_Delantera: formData.Suspencion_Delantera,
+        Suspencion_Trasera: formData.Suspencion_Trasera,
+        Capacidad_Tanque_Litros: formData.Capacidad_Tanque_Litros,
+        Cantidad_Puertas: formData.Cantidad_Puertas,
+        Traccion: formData.Traccion,
+      };
+      
+      await actualizarModelo(modelToUpdate);
+      toast.success("Modelo actualizado correctamente");
+      setIsEditDialogOpen(false);
+      setEditingModel(null);
+      setEditFormValues(null);
+      setEditFormConfig(null);
+      await refreshData();
+    } catch (error: any) {
+      console.error("Error actualizando modelo:", error);
+      toast.error(error.message || "Error al actualizar el modelo");
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="container mx-auto p-20 max-w-7xl w-full">
@@ -396,9 +801,17 @@ export default function ConfiguracionesPage() {
           <DataTable 
             columns={
               type === 'usuarios' 
-                ? config.columns(undefined, undefined, refreshData, user?.id) 
+                ? config.columns(undefined, undefined, refreshData, user?.id, handleEditUser) 
                 : type === 'vehiculos'
                 ? config.columns(canEdit ? handleEditVehicle : undefined, currentUser?.role)
+                : type === 'colores'
+                ? config.columns(handleEditColor, handleDeleteColor)
+                : type === 'modelo'
+                ? config.columns(handleEditModel, handleViewModel)
+                : type === 'marca'
+                ? config.columns(handleEditBrand, handleDeleteBrand)
+                : type === 'proveedores'
+                ? config.columns(handleEditProvider, handleDeleteProvider)
                 : config.columns()
             } 
             data={data} 
@@ -450,6 +863,258 @@ export default function ConfiguracionesPage() {
             </DialogContent>
           </Dialog>
         </>
+      )}
+
+      {/* Diálogo de edición para colores */}
+      {type === 'colores' && (
+        <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) {
+            setEditingColor(null);
+            setEditFormValues(null);
+            setEditFormConfig(null);
+          }
+        }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Editar Color</DialogTitle>
+            </DialogHeader>
+            {editFormValues && editFormConfig ? (
+              <DynamicForm 
+                config={editFormConfig}
+                onSubmit={handleEditColorSubmit} 
+                columns={config?.formColumns || 1}
+                defaultValues={editFormValues}
+              />
+            ) : (
+              <div className="p-4">
+                <p className="text-muted-foreground">Cargando datos del color...</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Diálogo de edición para marcas */}
+      {type === 'marca' && (
+        <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) {
+            setEditingBrand(null);
+            setEditFormValues(null);
+            setEditFormConfig(null);
+          }
+        }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Editar Marca</DialogTitle>
+            </DialogHeader>
+            {editFormValues && editFormConfig ? (
+              <DynamicForm 
+                config={editFormConfig}
+                onSubmit={handleEditBrandSubmit} 
+                columns={config?.formColumns || 1}
+                defaultValues={editFormValues}
+              />
+            ) : (
+              <div className="p-4">
+                <p className="text-muted-foreground">Cargando datos de la marca...</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Diálogo de edición para usuarios */}
+      {type === 'usuarios' && (
+        <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) {
+            setEditingUser(null);
+            setEditFormValues(null);
+            setEditFormConfig(null);
+          }
+        }}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Editar Usuario</DialogTitle>
+            </DialogHeader>
+            {editFormValues && editFormConfig ? (
+              <DynamicForm 
+                config={editFormConfig}
+                onSubmit={handleEditUserSubmit} 
+                columns={config?.formColumns || 2}
+                defaultValues={editFormValues}
+              />
+            ) : (
+              <div className="p-4">
+                <p className="text-muted-foreground">Cargando datos del usuario...</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Diálogo de edición para proveedores */}
+      {type === 'proveedores' && (
+        <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) {
+            setEditingProvider(null);
+            setEditFormValues(null);
+            setEditFormConfig(null);
+          }
+        }}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Editar Proveedor</DialogTitle>
+            </DialogHeader>
+            {editFormValues && editFormConfig ? (
+              <DynamicForm 
+                config={editFormConfig}
+                onSubmit={handleEditProviderSubmit} 
+                columns={config?.formColumns || 2}
+                defaultValues={editFormValues}
+              />
+            ) : (
+              <div className="p-4">
+                <p className="text-muted-foreground">Cargando datos del proveedor...</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Diálogo de visualización para modelos */}
+      {type === 'modelo' && (
+        <Dialog open={isViewDialogOpen} onOpenChange={(open) => {
+          setIsViewDialogOpen(open);
+          if (!open) {
+            setViewingModel(null);
+          }
+        }}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Detalles del Modelo</DialogTitle>
+            </DialogHeader>
+            {viewingModel ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Nombre</Label>
+                    <p className="text-base font-semibold">{viewingModel.Nombre}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Año</Label>
+                    <p className="text-base">
+                      {viewingModel.Año ? (() => {
+                        let año: number;
+                        if (typeof viewingModel.Año === 'string') {
+                          const fecha = new Date(viewingModel.Año);
+                          año = fecha.getUTCFullYear();
+                        } else if (viewingModel.Año instanceof Date) {
+                          año = viewingModel.Año.getUTCFullYear();
+                        } else {
+                          const fecha = new Date(viewingModel.Año);
+                          año = fecha.getUTCFullYear();
+                        }
+                        return año;
+                      })() : 'Sin año'}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Marca</Label>
+                    <p className="text-base">
+                      {viewingModel.Aut_Marca?.Nombre || 'Sin marca'}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Cilindrada</Label>
+                    <p className="text-base">{viewingModel.Cilindrada ? `${viewingModel.Cilindrada}cc` : 'Sin cilindrada'}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Transmisión</Label>
+                    <Badge variant={viewingModel.Transmision ? "default" : "secondary"}>
+                      {viewingModel.Transmision ? "Automática" : "Manual"}
+                    </Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Tipo de Motor</Label>
+                    <Badge variant={viewingModel.Tipo_Motor ? "default" : "secondary"}>
+                      {viewingModel.Tipo_Motor ? "Diésel" : "Nafta"}
+                    </Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Cantidad de Puertas</Label>
+                    <p className="text-base">{viewingModel.Cantidad_Puertas || 'Sin datos'}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Capacidad del Tanque</Label>
+                    <p className="text-base">{viewingModel.Capacidad_Tanque_Litros ? `${viewingModel.Capacidad_Tanque_Litros}L` : 'Sin datos'}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Tracción</Label>
+                    <Badge variant={viewingModel.Traccion ? "default" : "secondary"}>
+                      {viewingModel.Traccion ? "4WD" : "2WD"}
+                    </Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Frenos</Label>
+                    <p className="text-base">
+                      {viewingModel.Frenos_Delanteros ? "Disco" : "Tambor"} / {viewingModel.Frenos_Traseros ? "Disco" : "Tambor"}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Suspensión Delantera</Label>
+                    <Badge variant={viewingModel.Suspencion_Delantera ? "default" : "secondary"}>
+                      {viewingModel.Suspencion_Delantera ? "Independiente" : "Dependiente"}
+                    </Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-muted-foreground">Suspensión Trasera</Label>
+                    <Badge variant={viewingModel.Suspencion_Trasera ? "default" : "secondary"}>
+                      {viewingModel.Suspencion_Trasera ? "Independiente" : "Dependiente"}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4">
+                <p className="text-muted-foreground">Cargando datos del modelo...</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Diálogo de edición para modelos */}
+      {type === 'modelo' && (
+        <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) {
+            setEditingModel(null);
+            setEditFormValues(null);
+            setEditFormConfig(null);
+          }
+        }}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Editar Modelo</DialogTitle>
+            </DialogHeader>
+            {editFormValues && editFormConfig ? (
+              <DynamicForm 
+                config={editFormConfig}
+                onSubmit={handleEditModelSubmit} 
+                columns={config?.formColumns || 3}
+                defaultValues={editFormValues}
+              />
+            ) : (
+              <div className="p-4">
+                <p className="text-muted-foreground">Cargando datos del modelo...</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

@@ -100,6 +100,22 @@ export async function crearVehiculo(
   // Convertir todos los campos de texto a mayúsculas antes de insertar
   const vehiculoData = convertirCamposDeTextoAMayusculas(vehiculo);
   
+  // Verificar si la patente ya existe antes de intentar insertar
+  if (vehiculoData.Patente) {
+    const { data: vehiculoExistente, error: errorBusqueda } = await supabase
+      .from("Automotores")
+      .select("ID, Patente")
+      .eq("Patente", vehiculoData.Patente)
+      .maybeSingle();
+
+    if (errorBusqueda) {
+      console.error("Error al verificar patente existente:", errorBusqueda.message);
+      // Continuar con la inserción si hay un error en la búsqueda
+    } else if (vehiculoExistente) {
+      throw new Error(`Ya existe un vehículo con la patente "${vehiculoData.Patente}". Por favor, ingrese una patente diferente.`);
+    }
+  }
+  
   const { data, error } = await supabase
     .from("Automotores")
     .insert([vehiculoData])
@@ -111,6 +127,13 @@ export async function crearVehiculo(
     .single();
 
   if (error) {
+    // Detectar error de patente duplicada por código de error de PostgreSQL
+    if (error.code === '23505' || 
+        error.message?.includes('duplicate key') || 
+        error.message?.includes('unique constraint') ||
+        error.message?.includes('Automotores_Patente_key')) {
+      throw new Error(`Ya existe un vehículo con la patente "${vehiculoData.Patente}". Por favor, ingrese una patente diferente.`);
+    }
     throw new Error("Error creando vehículo: " + error.message);
   }
 

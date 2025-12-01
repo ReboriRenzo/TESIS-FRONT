@@ -17,7 +17,8 @@ export const columns = (
     userPermissions?: any[], 
     setSelectedUser?: (user: any) => void,
     onUserUpdate?: () => void,
-    usuarioActualId?: string
+    usuarioActualId?: string,
+    onEdit?: (user: any) => void
 ): ColumnDef<any>[] => [
     {
         accessorKey: "Nombre",
@@ -194,6 +195,15 @@ export const columns = (
                                 Ver usuario
                             </Link>
                         </DropdownMenuItem>
+                        {onEdit && (
+                            <DropdownMenuItem 
+                                onClick={() => onEdit(user)}
+                                className="flex items-center cursor-pointer"
+                            >
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Editar
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                             onClick={handleToggleActive}
                             className="flex items-center"

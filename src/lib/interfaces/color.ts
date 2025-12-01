@@ -1,5 +1,5 @@
 export interface Color {
-    ID: string;
+    ID: number | string;
     Nombre: string;
 }
 

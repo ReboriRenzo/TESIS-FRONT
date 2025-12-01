@@ -19,19 +19,25 @@ export function DatePicker({ label, value, onChange }: { label: string, value: D
   }, [value])
 
   return (
-    <div className="flex flex-col gap-3">
-      <Label htmlFor="date" className="px-1">
-        {label}
-      </Label>
+    <div className="flex flex-col gap-2">
+      {label && (
+        <Label htmlFor="date" className="text-sm font-medium">
+          {label}
+        </Label>
+      )}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
             id="date"
-            className="w-48 justify-between font-normal"
+            className="w-full justify-between font-normal"
           >
-            {date ? date.toLocaleDateString() : "Select date"}
-            <ChevronDownIcon />
+            {date ? date.toLocaleDateString('es-ES', { 
+              day: '2-digit', 
+              month: '2-digit', 
+              year: 'numeric' 
+            }) : "Seleccionar fecha"}
+            <ChevronDownIcon className="h-4 w-4 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto overflow-hidden p-0" align="start">

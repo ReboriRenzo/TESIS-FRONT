@@ -20,17 +20,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Verificar si hay session activa
     const getSession = async () => {
-      const { data } = await supabase.auth.getSession();
-      setUser(data.session?.user ?? null);
-      setLoading(false);
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        
+        // Si hay un error relacionado con refresh token inválido, limpiar la sesión
+        if (error) {
+          // Si el error es de refresh token inválido, limpiar el almacenamiento
+          if (error.message?.includes("Refresh Token") || 
+              error.message?.includes("refresh_token") ||
+              error.name === "AuthApiError") {
+            console.log("Token de refresh inválido, limpiando sesión...");
+            // Limpiar cualquier token inválido del almacenamiento
+            await supabase.auth.signOut();
+            setUser(null);
+            setLoading(false);
+            return;
+          }
+          // Para otros errores, solo loguear
+          console.warn("Error obteniendo sesión:", error.message);
+        }
+        
+        setUser(data.session?.user ?? null);
+        setLoading(false);
+      } catch (error: any) {
+        // Capturar cualquier error inesperado
+        console.warn("Error inesperado al obtener sesión:", error);
+        setUser(null);
+        setLoading(false);
+      }
     };
 
     getSession();
 
     // Listener para cambios de session
     const { data: subscription } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null);
+      async (event, session) => {
+        // Manejar eventos específicos
+        if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') {
+          setUser(session?.user ?? null);
+        } else if (event === 'SIGNED_IN') {
+          setUser(session?.user ?? null);
+        } else {
+          setUser(session?.user ?? null);
+        }
       }
     );
 
