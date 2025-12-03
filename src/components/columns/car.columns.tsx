@@ -63,7 +63,7 @@ export const columns = (onEdit?: (car: any) => void, userRole?: string): ColumnD
         // SOLUCIÓN BUG 0: Agregamos accessorFn para que el buscador lea el texto del modelo
         accessorFn: (row) => row.Aut_Modelo?.Aut_Marca?.Nombre || "", 
         id: "Modelo",
-        header: "Modelo",
+        header: "Marca",
         size: 100,
         cell: ({ row }) => {
             const car = row.original;
@@ -77,7 +77,7 @@ export const columns = (onEdit?: (car: any) => void, userRole?: string): ColumnD
         //  SOLUCIÓN BUG 0: Agregamos accessorFn para que el buscador lea el texto de la marca
         accessorFn: (row) => row.Aut_Modelo?.Nombre || "",
         id: "Marca",
-        header: "Marca",
+        header: "Modelo",
         size: 100,
         cell: ({ row }) => {
             const car = row.original;
