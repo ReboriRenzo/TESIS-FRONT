@@ -6,6 +6,8 @@ import { obtenerTodosLosVehiculos } from "@/lib/funciones/vehiculos";
 import { obtenerTodosLosEstados } from "@/lib/funciones/estados";
 import { Vehiculo } from "@/lib/interfaces/vehiculos";
 import { supabase } from "@/lib/supabaseClient";
+import { obtenerTodasLasCitas } from "@/lib/funciones/citas";
+import { Citas } from "@/lib/interfaces/Citas";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -13,6 +15,9 @@ import { useRoleValidation } from "@/hooks/useRoleValidation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, BarChart3 } from "lucide-react";
 import AlvearLogo from "@/components/AlvearLogo";
+import { DatePicker } from "@/components/DateTimePicker";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 
 export default function InformesPage() {
   const { userRole, loading: roleLoading } = useRoleValidation({ authorizedRoles: ["ADMIN"] });
@@ -21,12 +26,28 @@ export default function InformesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [estados, setEstados] = useState<any[]>([]);
   const [ventas, setVentas] = useState<any[]>([]);
+  const [citas, setCitas] = useState<Citas[]>([]);
+  const [ventasCompletas, setVentasCompletas] = useState<any[]>([]);
+  
+  // Estados para filtros de fecha del gráfico de citas
+  const [fechaDesdeCitas, setFechaDesdeCitas] = useState<Date | undefined>(() => {
+    const hoy = new Date();
+    hoy.setMonth(hoy.getMonth() - 1); // Último mes por defecto
+    hoy.setHours(0, 0, 0, 0);
+    return hoy;
+  });
+  
+  const [fechaHastaCitas, setFechaHastaCitas] = useState<Date | undefined>(() => {
+    const hoy = new Date();
+    hoy.setHours(23, 59, 59, 999);
+    return hoy;
+  });
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const [vehiculosData, estadosData, ventasData] = await Promise.all([
+        const [vehiculosData, estadosData, ventasData, citasData, ventasCompletasData] = await Promise.all([
           obtenerTodosLosVehiculos(),
           obtenerTodosLosEstados(),
           // Obtener todas las ventas para tener las fechas reales
@@ -36,11 +57,22 @@ export default function InformesPage() {
               return [];
             }
             return data || [];
+          }),
+          obtenerTodasLasCitas(),
+          // Obtener ventas completas con ID_Cita para relacionar con citas
+          supabase.from("Ventas").select("ID_Cita").then(({ data, error }) => {
+            if (error) {
+              console.error("Error obteniendo ventas completas:", error);
+              return [];
+            }
+            return data || [];
           })
         ]);
         setVehiculos(vehiculosData);
         setEstados(estadosData);
         setVentas(ventasData);
+        setCitas(citasData);
+        setVentasCompletas(ventasCompletasData);
       } catch (error) {
         console.error("Error cargando datos:", error);
       } finally {
@@ -268,6 +300,115 @@ export default function InformesPage() {
 
     return Object.entries(marcaCounts)
       .map(([marca, cantidad]) => ({ marca, cantidad }))
+      .sort((a, b) => b.cantidad - a.cantidad);
+  };
+
+  // Gráfico 4: Motivos de finalización de citas
+  const datosMotivosFinalizacion = () => {
+    // Filtrar solo citas finalizadas (Estado = 3)
+    const citasFinalizadas = citas.filter(cita => cita.Estado === 3);
+    
+    // Inicializar contadores solo para los tres motivos válidos
+    const motivoCounts: Record<string, number> = {
+      "Precio elevado del vehículo": 0,
+      "No le gustó el vehículo": 0,
+      "Cliente indeciso": 0
+    };
+
+    // Procesar cada cita finalizada
+    citasFinalizadas.forEach(cita => {
+      if (cita.Descripcion) {
+        // Buscar el patrón "Finalizada - Motivo: [motivo]"
+        const match = cita.Descripcion.match(/Finalizada - Motivo:\s*(.+)/);
+        if (match && match[1]) {
+          const motivo = match[1].trim();
+          // Solo contar si el motivo es uno de los tres válidos
+          if (motivoCounts.hasOwnProperty(motivo)) {
+            motivoCounts[motivo]++;
+          }
+          // Si no coincide con ninguno conocido, simplemente lo ignoramos
+        }
+        // Si no tiene el formato esperado, también lo ignoramos
+      }
+      // Si no tiene descripción, también lo ignoramos
+    });
+
+    // Convertir a array y filtrar solo los que tienen cantidad > 0
+    return Object.entries(motivoCounts)
+      .filter(([_, cantidad]) => cantidad > 0)
+      .map(([motivo, cantidad]) => ({ motivo, cantidad }))
+      .sort((a, b) => b.cantidad - a.cantidad);
+  };
+
+  // Gráfico 5: Estado de finalización de citas por rango de tiempo
+  const datosEstadoCitas = () => {
+    // Crear un Set con los IDs de citas que tienen ventas asociadas
+    const citasVendidasIds = new Set<number>();
+    ventasCompletas.forEach(venta => {
+      if (venta.ID_Cita) {
+        citasVendidasIds.add(Number(venta.ID_Cita));
+      }
+    });
+
+    // Filtrar citas por rango de fechas
+    let citasFiltradas = citas;
+    
+    if (fechaDesdeCitas || fechaHastaCitas) {
+      citasFiltradas = citas.filter(cita => {
+        if (!cita.Fecha_Cita) return false;
+        const fechaCita = new Date(cita.Fecha_Cita);
+        
+        if (fechaDesdeCitas) {
+          const fechaDesde = new Date(fechaDesdeCitas);
+          fechaDesde.setHours(0, 0, 0, 0);
+          if (fechaCita < fechaDesde) return false;
+        }
+        
+        if (fechaHastaCitas) {
+          const fechaHasta = new Date(fechaHastaCitas);
+          fechaHasta.setHours(23, 59, 59, 999);
+          if (fechaCita > fechaHasta) return false;
+        }
+        
+        return true;
+      });
+    }
+
+    // Inicializar contadores
+    const estadoCounts: Record<string, number> = {
+      "Reservadas": 0,
+      "Canceladas": 0,
+      "Finalizadas": 0,
+      "Vendidas": 0
+    };
+
+    // Procesar cada cita
+    citasFiltradas.forEach(cita => {
+      // Verificar si la cita tiene una venta asociada (vendida)
+      if (citasVendidasIds.has(cita.ID)) {
+        estadoCounts["Vendidas"]++;
+      } else {
+        // Si no tiene venta, clasificar por estado
+        switch (cita.Estado) {
+          case 4: // Reservada
+            estadoCounts["Reservadas"]++;
+            break;
+          case 2: // Cancelada
+            estadoCounts["Canceladas"]++;
+            break;
+          case 3: // Realizada (Finalizada)
+            estadoCounts["Finalizadas"]++;
+            break;
+          default:
+            // Estados 1 (Programada) y otros no se cuentan en este gráfico
+            break;
+        }
+      }
+    });
+
+    // Convertir a array
+    return Object.entries(estadoCounts)
+      .map(([estado, cantidad]) => ({ estado, cantidad }))
       .sort((a, b) => b.cantidad - a.cantidad);
   };
 
@@ -521,6 +662,195 @@ export default function InformesPage() {
                 />
               </PieChart>
             </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Gráfico 4: Motivos de finalización de citas */}
+        <Card className="lg:col-span-2 dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+          <CardHeader>
+            <CardTitle className="dark:text-white text-gray-900">Motivos de Finalización de Citas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {datosMotivosFinalizacion().length > 0 ? (
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart data={datosMotivosFinalizacion()}>
+                  <CartesianGrid strokeDasharray="3 3" className="dark:stroke-gray-600 stroke-gray-300" opacity={0.3} />
+                  <XAxis 
+                    dataKey="motivo" 
+                    angle={-45}
+                    textAnchor="end"
+                    height={120}
+                    className="dark:text-gray-300 text-gray-700"
+                    stroke="currentColor"
+                    tick={{ fontSize: 12, fill: "currentColor" }}
+                  />
+                  <YAxis 
+                    className="dark:text-gray-300 text-gray-700"
+                    stroke="currentColor"
+                    tick={{ fontSize: 12, fill: "currentColor" }}
+                  />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                      padding: "8px",
+                      color: "hsl(var(--popover-foreground))"
+                    }}
+                    cursor={{ fill: "rgba(0, 0, 0, 0.05)" }}
+                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
+                  />
+                  <Legend 
+                    wrapperStyle={{ color: "hsl(var(--popover-foreground))" }}
+                  />
+                  <Bar 
+                    dataKey="cantidad" 
+                    name="Cantidad de citas"
+                    radius={[8, 8, 0, 0]}
+                  >
+                    {datosMotivosFinalizacion().map((entry, index) => {
+                      // Asignar colores distintivos a cada motivo
+                      const getMotivoColor = (motivo: string): string => {
+                        const colorMap: Record<string, string> = {
+                          "Precio elevado del vehículo": "#e11d48",      // rojo
+                          "No le gustó el vehículo": "#f59e0b",          // amarillo/ámbar
+                          "Cliente indeciso": "#3b82f6"                  // azul
+                        };
+                        return colorMap[motivo] || "#6b7280"; // gris por defecto
+                      };
+                      
+                      return (
+                        <Cell key={`cell-${index}`} fill={getMotivoColor(entry.motivo)} />
+                      );
+                    })}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[400px] dark:text-gray-400 text-gray-600">
+                <p>No hay citas finalizadas con motivos registrados</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Gráfico 5: Estado de finalización de citas por rango de tiempo */}
+        <Card className="lg:col-span-2 dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+          <CardHeader>
+            <CardTitle className="dark:text-white text-gray-900">Estado de Finalización de Citas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {/* Filtros de fecha */}
+            <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div className="flex flex-col gap-2">
+                <Label className="dark:text-gray-200 text-gray-700">Fecha Desde</Label>
+                <DatePicker
+                  label=""
+                  value={fechaDesdeCitas}
+                  onChange={(date: Date | undefined) => {
+                    if (date) {
+                      const fecha = new Date(date);
+                      fecha.setHours(0, 0, 0, 0);
+                      setFechaDesdeCitas(fecha);
+                    } else {
+                      setFechaDesdeCitas(undefined);
+                    }
+                  }}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label className="dark:text-gray-200 text-gray-700">Fecha Hasta</Label>
+                <DatePicker
+                  label=""
+                  value={fechaHastaCitas}
+                  onChange={(date: Date | undefined) => {
+                    if (date) {
+                      const fecha = new Date(date);
+                      fecha.setHours(23, 59, 59, 999);
+                      setFechaHastaCitas(fecha);
+                    } else {
+                      setFechaHastaCitas(undefined);
+                    }
+                  }}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    const hoy = new Date();
+                    const haceUnMes = new Date();
+                    haceUnMes.setMonth(haceUnMes.getMonth() - 1);
+                    haceUnMes.setHours(0, 0, 0, 0);
+                    hoy.setHours(23, 59, 59, 999);
+                    setFechaDesdeCitas(haceUnMes);
+                    setFechaHastaCitas(hoy);
+                  }}
+                  className="w-full"
+                >
+                  Último mes
+                </Button>
+              </div>
+            </div>
+
+            {datosEstadoCitas().length > 0 ? (
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart data={datosEstadoCitas()}>
+                  <CartesianGrid strokeDasharray="3 3" className="dark:stroke-gray-600 stroke-gray-300" opacity={0.3} />
+                  <XAxis 
+                    dataKey="estado" 
+                    className="dark:text-gray-300 text-gray-700"
+                    stroke="currentColor"
+                    tick={{ fontSize: 12, fill: "currentColor" }}
+                  />
+                  <YAxis 
+                    className="dark:text-gray-300 text-gray-700"
+                    stroke="currentColor"
+                    tick={{ fontSize: 12, fill: "currentColor" }}
+                  />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                      padding: "8px",
+                      color: "hsl(var(--popover-foreground))"
+                    }}
+                    cursor={{ fill: "rgba(0, 0, 0, 0.05)" }}
+                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
+                  />
+                  <Legend 
+                    wrapperStyle={{ color: "hsl(var(--popover-foreground))" }}
+                  />
+                  <Bar 
+                    dataKey="cantidad" 
+                    name="Cantidad de citas"
+                    radius={[8, 8, 0, 0]}
+                  >
+                    {datosEstadoCitas().map((entry, index) => {
+                      // Asignar colores distintivos a cada estado
+                      const getEstadoColor = (estado: string): string => {
+                        const colorMap: Record<string, string> = {
+                          "Reservadas": "#4f46e5",      // indigo
+                          "Canceladas": "#e11d48",       // rojo
+                          "Finalizadas": "#65a30d",       // verde
+                          "Vendidas": "#f59e0b"          // amarillo/ámbar
+                        };
+                        return colorMap[estado] || "#6b7280"; // gris por defecto
+                      };
+                      
+                      return (
+                        <Cell key={`cell-${index}`} fill={getEstadoColor(entry.estado)} />
+                      );
+                    })}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[400px] dark:text-gray-400 text-gray-600">
+                <p>No hay citas en el rango de fechas seleccionado</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

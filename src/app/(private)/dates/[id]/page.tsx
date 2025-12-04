@@ -7,6 +7,7 @@ import {Card, CardHeader, CardTitle, CardContent, CardFooter} from "@/components
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Car, Check, Calendar, Palette, Building2, Clock, Trash, DollarSign, Edit } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {CarItem} from "@/components/CarItem";
 import { Vehiculo } from "@/lib/interfaces/vehiculos";
 import { obtenerVehiculo } from "@/lib/funciones/vehiculos";
@@ -35,7 +36,9 @@ export default function DatePage() {
     const [car, setCar] = useState<Vehiculo | null>(null);
     const [bookSale, setBookSale] = useState<boolean>(false);
     const [makeSale, setMakeSale] = useState<boolean>(false);
+    const [finishAppointment, setFinishAppointment] = useState<boolean>(false);
     const [precioVenta, setPrecioVenta] = useState<string>("");
+    const [motivoFinalizacion, setMotivoFinalizacion] = useState<string>("");
 
     const [booking, setBooking] = useState<Citas | null>(null);
     const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -136,6 +139,55 @@ export default function DatePage() {
                 <CardFooter className="flex flex-row gap-2 justify-between">
                     <Button variant="destructive" size="sm" onClick={() => handleCancelSale()}><Trash className="h-3 w-3 mr-2" />Cancelar</Button>
                     <Button variant="default" size="sm" onClick={() => handleSale()}>Concretar venta</Button>
+                </CardFooter>
+            </Card>
+        );
+    }
+
+    const finishAppointmentView = () => {
+        return (
+            <Card className="dark:bg-gray-800 bg-white dark:border-gray-700 border-gray-200">
+                <CardHeader>
+                    <CardTitle className="flex flex-row items-center gap-2 dark:text-white text-gray-900"><Check className="h-5 w-5 mr-2" /> Finalizar cita</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                    <div className="space-y-2">
+                        <Label className="dark:text-gray-200 text-gray-700">Motivo de finalización:</Label>
+                        <Select value={motivoFinalizacion} onValueChange={setMotivoFinalizacion}>
+                            <SelectTrigger className="w-full dark:bg-gray-700 bg-white dark:border-gray-600 border-gray-300 dark:text-white text-gray-900">
+                                <SelectValue placeholder="Seleccione el motivo de finalización" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="1">Precio elevado del vehículo</SelectItem>
+                                <SelectItem value="2">No le gustó el vehículo</SelectItem>
+                                <SelectItem value="3">Cliente indeciso</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <Label className="dark:text-gray-200 text-gray-700">Cliente:</Label>
+                        <div className="p-2 dark:bg-gray-700 bg-gray-100 rounded-md dark:text-gray-200 text-gray-900">
+                            {date?.Clientes?.Nombre} {date?.Clientes?.Apellido}
+                        </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <Label className="dark:text-gray-200 text-gray-700">Vehículo:</Label>
+                        <div className="p-2 dark:bg-gray-700 bg-gray-100 rounded-md dark:text-gray-200 text-gray-900">
+                            {car?.Patente} - {car?.Aut_Modelo?.Aut_Marca?.Nombre} {car?.Aut_Modelo?.Nombre}
+                        </div>
+                    </div>
+                </CardContent>
+                <CardFooter className="flex flex-row gap-2 justify-between">
+                    <Button variant="destructive" size="sm" onClick={() => {
+                        setFinishAppointment(false);
+                        setMotivoFinalizacion("");
+                    }}>
+                        <Trash className="h-3 w-3 mr-2" />
+                        Cancelar
+                    </Button>
+                    <Button variant="default" size="sm" onClick={() => handleSubmitFinishAppointment()}>Finalizar cita</Button>
                 </CardFooter>
             </Card>
         );
@@ -262,22 +314,56 @@ export default function DatePage() {
         }
     }
 
-    const handleFinalizarCita = async () => {
+    const handleFinalizarCita = () => {
+        // Abrir el formulario de finalización en lugar de finalizar directamente
+        setFinishAppointment(true);
+        setBookSale(false);
+        setMakeSale(false);
+    }
+
+    const handleSubmitFinishAppointment = async () => {
         try {
             if (!date || !id) {
                 toast.error("Error: No se pudo obtener la información de la cita");
                 return;
             }
 
-            // Actualizar el estado de la cita a "Realizada" (3)
-            await updateStatusDate(Number(id), 3);
+            if (!motivoFinalizacion) {
+                toast.error("Por favor, seleccione el motivo de finalización");
+                return;
+            }
+
+            // Mapear el motivo seleccionado a texto
+            const motivosMap: { [key: string]: string } = {
+                "1": "Precio elevado del vehículo",
+                "2": "No le gustó el vehículo",
+                "3": "Cliente indeciso"
+            };
+
+            const motivoTexto = motivosMap[motivoFinalizacion] || "Sin motivo especificado";
+            const descripcion = `Finalizada - Motivo: ${motivoTexto}`;
+
+            // Actualizar la cita con el estado "Realizada" (3) y la descripción con el motivo
+            const { data: updatedCita, error: updateError } = await supabase
+                .from("Citas")
+                .update({ 
+                    Estado: 3, // Realizada
+                    Descripcion: descripcion
+                })
+                .eq("ID", Number(id))
+                .select()
+                .single();
+
+            if (updateError) {
+                throw new Error("Error actualizando la cita: " + updateError.message);
+            }
             
             // Registrar en auditoría
             if (user?.id) {
                 try {
                     await registrarAccion(
                         user.id,
-                        `Finalizó la cita ID ${id} del cliente ${date.Clientes?.Nombre || 'N/A'} ${date.Clientes?.Apellido || ''}`
+                        `Finalizó la cita ID ${id} del cliente ${date.Clientes?.Nombre || 'N/A'} ${date.Clientes?.Apellido || ''} - Motivo: ${motivoTexto}`
                     );
                 } catch (auditError) {
                     console.error("Error registrando en auditoría:", auditError);
@@ -285,6 +371,10 @@ export default function DatePage() {
             }
             
             toast.success("Cita finalizada exitosamente");
+            setFinishAppointment(false);
+            setMotivoFinalizacion("");
+            
+            // Recargar los datos
             await getDate();
         } catch (error: any) {
             console.error("Error al finalizar la cita:", error);
@@ -350,7 +440,9 @@ export default function DatePage() {
                             variant="default" 
                             size="sm" 
                             disabled={date?.Estado === 3 || date?.Estado === 2}
-                            onClick={handleFinalizarCita}
+                            onClick={() => {
+                                handleFinalizarCita();
+                            }}
                         >
                             <Check className="h-3 w-3 mr-2" />
                             Finalizar cita
@@ -362,6 +454,7 @@ export default function DatePage() {
                             onClick={() => {
                                 setBookSale(true); 
                                 setMakeSale(false);
+                                setFinishAppointment(false);
                                 // Inicializar la fecha seleccionada con la fecha de la cita actual
                                 if (date?.Fecha_Cita) {
                                     setSelectedDate(new Date(date.Fecha_Cita));
@@ -374,7 +467,11 @@ export default function DatePage() {
                             variant="default" 
                             size="sm" 
                             disabled={car?.ID_Estado === 5 || date?.Estado === 2 || date?.Estado === 3}
-                            onClick={() => {setBookSale(false); setMakeSale(true)}}
+                            onClick={() => {
+                                setBookSale(false); 
+                                setMakeSale(true);
+                                setFinishAppointment(false);
+                            }}
                         >
                             <DollarSign className="h-3 w-3 mr-2" /> Concretar venta
                         </Button>
@@ -388,6 +485,10 @@ export default function DatePage() {
 
             {makeSale && (
                 makeSaleView()
+            )}
+
+            {finishAppointment && (
+                finishAppointmentView()
             )}
             <Toaster />
 
