@@ -86,9 +86,9 @@ export const vehiculoConfig = async (): Promise<FormConfig> => {
       { name: "Precio_De_Compra", label: "Precio de compra", type: "number", required: true },
       { name: "Precio_De_Venta", label: "Precio de venta", type: "number", required: true },
       { name: "ID_Estado", label: "Estado", type: "select", options: estadoOptions, required: true, defaultValue: estadoIniciadoId, disabled: true },
-      { name: "Año_Ingreso", label: "Año de ingreso", type: "select", options: yearOptions, required: true },
+      { name: "Año_Ingreso", label: "Año del Vehículo", type: "select", options: yearOptions, required: true },
       { name: "ID_Color", label: "Color", type: "select", options: colorOptions, required: true },
-      { name: "ID_Proveedor", label: "Proveedores", type: "select", options: proveedorOptions, required: true },
+      { name: "ID_Proveedor", label: "Proveedor o Consignador", type: "select", options: proveedorOptions, required: true },
     ],
   };
 };

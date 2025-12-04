@@ -254,6 +254,14 @@ export default function CarPage() {
 
   const handleApproveVehicle = async () => {
     try {
+      // Verificar que todas las evaluaciones técnicas estén completas
+      const allCompleted = await checkAllTecAssessmentsCompleted();
+      
+      if (!allCompleted) {
+        toast.error("Debe completar todas las evaluaciones técnicas antes de aprobar el vehículo");
+        return;
+      }
+
       await changeStateVehiculo(Number(id), 3, user?.id);
       setCar({...car, ID_Estado: 3});
       toast.success("Vehículo aprobado correctamente");
@@ -532,7 +540,7 @@ export default function CarPage() {
                     {/* Botón para aprobar vehículo (para otros roles, excepto gestores) */}
                     {!isMecanico && !isGestor && (
                     <Button variant="default" onClick={handleApproveVehicle}
-                    disabled={car.ID_Estado !== 2}
+                    disabled={!allTecAssessmentsCompleted || car.ID_Estado !== 2}
                     >
                       <Check className="h-3 w-3 mr-2" />
                       Aprobar vehículo
